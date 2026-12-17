@@ -1,4 +1,4 @@
-﻿# Handoff: where FORM stands (17 Dec 2026)
+# Handoff: where FORM stands (17 Dec 2026)
 
 ## Live
 - **App:** https://form-virid-pi.vercel.app (Vercel project `urid2502-code/form`, region fra1). Every push to `main` deploys automatically.
@@ -15,13 +15,13 @@ npm install
 npm run dev        # http://localhost:3000, no login locally, data in .data/pglite
 npm test           # 43 tests
 ```
-To work against the live database, copy `DATABASE_URL` from Vercel (Settings ג†’ Environment Variables) into `.env.local`. This file is git-ignored.
+To work against the live database, copy `DATABASE_URL` from Vercel (Settings → Environment Variables) into `.env.local`. This file is git-ignored.
 
 ## Read first
 `CLAUDE.md` (conventions and rules), `docs/ARCHITECTURE.md`, `docs/AGENTS.md`, `docs/INTEGRATIONS.md`, `docs/FEATURES.md`.
 
 ## Original specs
-`docs/specs/01ג€“04`: core app, MyFitnessPal and nutrition, food intelligence, research department.
+`docs/specs/01–04`: core app, MyFitnessPal and nutrition, food intelligence, research department.
 
 ## Next phases (in order)
 1. **Research department** (`docs/specs/04`): a daily job pulling from PubMed E-utilities, Europe PMC, OpenAlex and Crossref (free, no keys); dedupe by DOI; cheap-model screening and stronger-model evaluation; evidence grades; versioned `knowledge_items` table with retrieval for the coaches; a FORM Research feed; program changes need user approval; individual response tracking. External text is untrusted data.
