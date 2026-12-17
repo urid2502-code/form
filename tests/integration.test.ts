@@ -13,6 +13,9 @@ import { addDays, today } from "@/lib/dates";
 import { ProfileSchema } from "@/lib/types";
 import { saveAiSettings, DEFAULT_AI_SETTINGS } from "@/lib/ai-usage";
 import { refreshGarminIfStale } from "@/lib/api/routes";
+import { lastPerformance, saveWorkout, weekStart } from "@/lib/training";
+import { progress } from "@/lib/progress";
+import { saveCheckin } from "@/lib/store";
 
 let db: Db;
 const U = "me";
@@ -151,7 +154,7 @@ describe("Garmin Personal API sync (mocked network)", () => {
     expect((await getSources(db, U)).find((s) => s.provider === "garmin")?.status).toBe("error");
   });
 
-  it("pulls Garmin on app open at most every 6 hours, never for demo, even after a failed sync", async () => {
+  it("pulls Garmin on app open at most every 3 hours, never for demo, even after a failed sync", async () => {
     process.env.GARMIN_PERSONAL_API_KEY = "bad";
     const fetchMock = vi.fn(async () => new Response("no", { status: 401 }));
     vi.stubGlobal("fetch", fetchMock);
@@ -285,5 +288,53 @@ describe("food intelligence", () => {
     expect(r.basis).toBe("per_serving_converted");
     expect(r.per100?.kcal_100).toBe(400);
     expect(r.per100?.protein_100).toBe(12.5);
+  });
+});
+
+describe("training, progress and check-in", () => {
+  it("starts the week on Sunday in Hebrew and Monday in English", () => {
+    expect(weekStart("2026-12-17", "he")).toBe("2026-12-13");
+    expect(weekStart("2026-12-17", "en")).toBe("2026-12-14");
+  });
+
+  it("saves a workout once even if the offline queue sends it twice, and remembers last time per exercise", async () => {
+    const w = {
+      workoutId: "7c9e6679-7425-40de-944b-e07fc1f90ae7", title: "Upper body", date: D,
+      startedAt: new Date(Date.now() - 50 * 60000).toISOString(), finishedAt: new Date().toISOString(),
+      sets: [
+        { exercise: "Bench press", setIndex: 0, weightKg: 60, reps: 8, rir: 2, completedAt: new Date().toISOString() },
+        { exercise: "Bench press", setIndex: 1, weightKg: 62.5, reps: 7, rir: 1, completedAt: new Date().toISOString() },
+        { exercise: "Pull-up", setIndex: 0, weightKg: null, reps: 9, completedAt: new Date().toISOString() },
+      ],
+    };
+    await saveWorkout(db, U, w);
+    await saveWorkout(db, U, w);
+    const n = await db.query<{ n: number }>("select count(*)::int as n from workout_sets where user_id = $1 and workout_id = $2", [U, w.workoutId]);
+    expect(n[0].n).toBe(3);
+    const acts = await loadActivities(db, U, D, D, true);
+    expect(acts.filter((a) => a.source === "form" && a.externalId === w.workoutId)).toHaveLength(1);
+    const last = await lastPerformance(db, U, ["Bench press", "Pull-up", "Never done"]);
+    expect(last["Bench press"].sets).toEqual([{ weightKg: 60, reps: 8 }, { weightKg: 62.5, reps: 7 }]);
+    expect(last["Pull-up"].sets[0].weightKg).toBeNull();
+    expect(last["Never done"]).toBeUndefined();
+    const p = await progress(db, U, D, "7d");
+    expect(p.series.find((s) => s.key === "strength_sets")!.points.reduce((a, x) => a + x.value, 0)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("charts run pace from measured runs only, averaged per week on long ranges", async () => {
+    const p = await progress(db, DEMO_USER, today("Asia/Jerusalem"), "30d");
+    const pace = p.series.find((s) => s.key === "pace")!;
+    expect(pace.points.length).toBeGreaterThan(0);
+    for (const pt of pace.points) expect(pt.value).toBeGreaterThan(150);
+    const year = await progress(db, DEMO_USER, today("Asia/Jerusalem"), "1y");
+    expect(year.series.find((s) => s.key === "pace")!.points.length).toBeLessThanOrEqual(pace.points.length);
+  });
+
+  it("caps today's session at the time the athlete has", async () => {
+    await saveCheckin(db, U, D, { modifiers: [], timeMin: 25 });
+    const view = await getToday(db, U);
+    expect(view.result.decision.capMinutes).toBe(25);
+    for (const s of view.result.plan.sessions) expect(s.durationMin).toBeLessThanOrEqual(25);
+    await saveCheckin(db, U, D, { modifiers: [] });
   });
 });

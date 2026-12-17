@@ -80,6 +80,8 @@ export function assessReadiness(points: MetricPoint[], asOf: string, load: LoadS
   const subj: number[] = [];
   if (checkin?.energy) subj.push((checkin.energy - 3) * 0.8);
   if (checkin?.soreness) subj.push(-(checkin.soreness - 2) * 0.6);
+  if (checkin?.stress) subj.push(-(checkin.stress - 2) * 0.4);
+  if (checkin?.sleepQuality) subj.push((checkin.sleepQuality - 3) * 0.5);
   if (mods.includes("tired")) subj.push(-1.2);
   if (mods.includes("great")) subj.push(0.8);
   if (subj.length) {

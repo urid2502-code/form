@@ -2,14 +2,14 @@
 
 ```
 iPhone (Safari / Home Screen web app)
-  │  Static web app on GitHub Pages: Today · Nutrition · Devices · Profile · Food logger
+  │  Static web app on GitHub Pages: Today · Train · Log · Progress · Coaches (+ Profile, Integrations)
   │  on-device: barcode decoding (zxing), label OCR (Tesseract heb+eng), speech recognition
   │  every view reads the API with a bearer token (lib/client.ts)
   ▼
 Supabase Edge Function "api" (Deno; the only place that holds keys)
   ├─ lib/api/router.ts, routes.ts  every endpoint, CORS for the Pages origin
   ├─ /ingest/apple-health      ← iPhone (Health Auto Export / Shortcut), bearer token
-  ├─ /cron/daily               ← optional external scheduler (Garmin is also pulled on app open, every 6 h at most)
+  ├─ /cron/daily               ← Supabase Cron "form-sync" every 3 h (also pulled on app open if older than 3 h)
   ├─ lib/sync.ts               Health Data Intelligence: pull, raw store, normalise, dedupe
   ├─ lib/engine/*              deterministic numbers: baselines, load, readiness, zones, nutrition, planner
   ├─ lib/agents/*              specialists → Head Coach → Safety (bounded, cached, budgeted)

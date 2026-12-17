@@ -6,6 +6,8 @@ import type { Profile } from "@/lib/types";
 import type { AiSettings } from "@/lib/ai-usage";
 import { WEEKDAYS } from "@/lib/i18n";
 import { cacheLocale, download, postJson, refresh, setDemoMode, signOut } from "@/lib/client";
+import { Row } from "./ui";
+import { IconHead, IconLink, IconSettings } from "./icons";
 
 const GOALS: Profile["goals"][number][] = ["running_performance", "race", "endurance", "strength", "build_muscle", "lose_fat", "general_fitness", "recovery"];
 const STYLES: Profile["coachingStyle"][] = ["direct", "supportive", "analytical", "competitive", "minimal", "detailed"];
@@ -42,8 +44,8 @@ export default function ProfileForm({ initial, locale, ai, spent, configured, is
 
   return (
     <>
-      <header className="header">
-        <h1>{t("profileTitle")}</h1>
+      <header className="screen-head row between" style={{ alignItems: "flex-end" }}>
+        <h1 className="title">{t("profileTitle")}</h1>
         <div className="row" role="group" aria-label={t("language")}>
           {(["he", "en"] as const).map((l) => (
             <button key={l} className="chip" aria-pressed={locale === l} onClick={async () => { const r = await postJson("/locale", { locale: l }).catch(() => null); if (r?.ok) { cacheLocale(l); refresh(); } }}>{l === "he" ? "עברית" : "English"}</button>
@@ -51,8 +53,14 @@ export default function ProfileForm({ initial, locale, ai, spent, configured, is
         </div>
       </header>
 
-      <section className="card stack">
-        <div className="card-title"><h2>{t("athlete")}</h2></div>
+      <div className="list">
+        <Row href="/devices" icon={<IconLink />} title={t("integrations")} sub={`${t("garmin")} · ${t("appleHealth")} · ${t("myFitnessPal")}`} />
+        <Row href="/onboarding" icon={<IconHead />} title={t("coachingSetup")} sub={t("setupCoachingSub")} />
+        <Row icon={<IconSettings />} title={t("appearance")} sub={t("appearanceAuto")} end={`${t("units")}: ${t("metricUnits")}`} />
+      </div>
+
+      <section className="section stack">
+        <div className="section-head"><h2>{t("athlete")}</h2></div>
         <div className="field"><label>{t("name")}</label><input className="input" value={p.name} onChange={(e) => set("name", e.target.value)} maxLength={60} /></div>
         <div className="grid2">
           <div className="field"><label>{t("age")}</label><input className="input" inputMode="numeric" value={p.age ?? ""} onChange={(e) => set("age", numOrUndef(e.target.value))} /></div>
@@ -87,8 +95,8 @@ export default function ProfileForm({ initial, locale, ai, spent, configured, is
         )}
       </section>
 
-      <section className="card stack">
-        <div className="card-title"><h2>{t("schedule")}</h2></div>
+      <section className="section stack">
+        <div className="section-head"><h2>{t("schedule")}</h2></div>
         <div className="field"><label>{t("runDays")}</label>{dayPicker(p.runDays, (v) => set("runDays", v))}</div>
         <div className="field"><label>{t("liftDays")}</label>{dayPicker(p.liftDays, (v) => set("liftDays", v))}</div>
         <div className="field"><label>{t("longRunDay")}</label>
@@ -110,8 +118,8 @@ export default function ProfileForm({ initial, locale, ai, spent, configured, is
         <label className="toggle"><span>{t("doubles")}</span><input type="checkbox" className="switch" checked={p.doubleSessionsOk} onChange={(e) => set("doubleSessionsOk", e.target.checked)} /></label>
       </section>
 
-      <section className="card stack">
-        <div className="card-title"><h2>{t("dietTitle")}</h2></div>
+      <section className="section stack">
+        <div className="section-head"><h2>{t("dietTitle")}</h2></div>
         <div className="field"><label>{t("preferences")}</label><input className="input" defaultValue={p.diet.preferences.join(", ")} onBlur={(e) => set("diet", { ...p.diet, preferences: list(e.target.value) })} /></div>
         <div className="field"><label>{t("avoid")}</label><input className="input" defaultValue={p.diet.avoid.join(", ")} onBlur={(e) => set("diet", { ...p.diet, avoid: list(e.target.value) })} /></div>
         <div className="row wrap">{(["simple", "detailed"] as const).map((x) => <button key={x} className="chip" aria-pressed={p.diet.detail === x} onClick={() => set("diet", { ...p.diet, detail: x })}>{t(`detail_${x}`)}</button>)}</div>
@@ -127,8 +135,8 @@ export default function ProfileForm({ initial, locale, ai, spent, configured, is
         </div>
       </section>
 
-      <section className="card">
-        <div className="card-title"><h2>{t("aiTitle")}</h2><span className="xs muted num">{t("spent", { v: spent.toFixed(2) })}</span></div>
+      <section className="section">
+        <div className="section-head"><h2>{t("aiTitle")}</h2><span className="xs muted num">{t("spent", { v: spent.toFixed(2) })}</span></div>
         {([["coaching", t("aiCoaching"), configured.coaching], ["mealPhoto", t("aiPhoto"), configured.vision], ["labelAi", t("aiLabel"), configured.vision], ["textParse", t("aiText"), configured.vision]] as const).map(([k, label, ok]) => (
           <label className="toggle" key={k}>
             <span>{label}{!ok && <span className="xs muted"> · {t("notConfigured")}</span>}</span>
@@ -141,8 +149,8 @@ export default function ProfileForm({ initial, locale, ai, spent, configured, is
       <button className="btn block" onClick={saveAll} disabled={saving}>{saving ? t("saving") : t("saveProfile")}</button>
       {msg && <p className="small" style={{ textAlign: "center", margin: 0 }}>{msg}</p>}
 
-      <section className="card stack">
-        <div className="card-title"><h2>{t("privacyTitle")}</h2></div>
+      <section className="section stack">
+        <div className="section-head"><h2>{t("privacyTitle")}</h2></div>
         <p className="small" style={{ margin: 0, color: "var(--ink-2)" }}>{t("privacyText")}</p>
         <div className="row wrap">
           <button className="btn small ghost" onClick={() => void download("/data/export")}>{t("exportData")}</button>

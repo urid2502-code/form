@@ -24,7 +24,7 @@ const headers = { Authorization: `Bearer ${pat}` };
 await import("./build-api.mjs");
 const code = readFileSync("supabase/functions/api/index.js", "utf8");
 
-const OPTIONAL = ["DATABASE_SCHEMA", "INGEST_TOKEN", "CRON_SECRET", "GARMIN_PERSONAL_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY",
+const OPTIONAL = ["DATABASE_SCHEMA", "INGEST_TOKEN", "CRON_SECRET", "FORM_ENCRYPTION_KEY", "GARMIN_PERSONAL_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY",
   "USDA_FDC_API_KEY", "AI_PROVIDER", "FORM_VISION_PROVIDER", "FORM_MODEL_SPECIALIST", "FORM_MODEL_HEAD", "FORM_MODEL_VISION", "FORM_AI_TIMEOUT_MS", "FORM_AI_DAILY_PLAN_CAP"];
 const secrets = [
   { name: "DATABASE_URL", value: env.DATABASE_URL },

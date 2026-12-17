@@ -1,5 +1,6 @@
 import "server-only";
 import type { Db } from "@/lib/db";
+import { garminApiKey } from "@/lib/connections";
 
 /**
  * Garmin Connect Personal API (official, read-only, one person's own data).
@@ -28,8 +29,9 @@ function jwtExpiry(token: string): number {
 export class GarminClient {
   constructor(private db: Db, private userId: string, private apiKey: string, private fetchImpl: typeof fetch = fetch) {}
 
-  static fromEnv(db: Db, userId: string): GarminClient | null {
-    const key = process.env.GARMIN_PERSONAL_API_KEY?.trim();
+  /** The key from the GARMIN_PERSONAL_API_KEY env var, or the one the athlete saved on the Integrations screen. */
+  static async forUser(db: Db, userId: string): Promise<GarminClient | null> {
+    const key = await garminApiKey(db, userId);
     return key ? new GarminClient(db, userId, key) : null;
   }
 

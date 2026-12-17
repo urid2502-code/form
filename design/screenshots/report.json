@@ -1,0 +1,482 @@
+[
+ {
+  "file": "he-dark-375-today.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-375-train.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-375-log.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-375-progress.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-375-coaches.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-today.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-train.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-session.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-log.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-progress.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-coaches.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-chat.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-research.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-profile.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": [
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT"
+  ]
+ },
+ {
+  "file": "he-dark-390-integrations.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-notifications.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-grill.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-login.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-activity.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-records.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-390-weekly.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-393-today.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-393-train.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-393-log.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-393-progress.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-393-coaches.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-402-today.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-402-train.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-402-log.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-402-progress.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-402-coaches.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-430-today.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-430-train.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-430-log.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-430-progress.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-dark-430-coaches.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-light-390-today.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-light-390-log.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "he-light-390-progress.png",
+  "overflowX": false,
+  "dir": "rtl",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-375-today.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-375-train.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-375-log.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-375-progress.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-375-coaches.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-today.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-train.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-session.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-log.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-progress.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-coaches.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-chat.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-research.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-profile.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": [
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT"
+  ]
+ },
+ {
+  "file": "en-dark-390-integrations.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-notifications.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-grill.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-login.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-activity.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-records.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-390-weekly.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-393-today.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-393-train.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-393-log.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-393-progress.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-393-coaches.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-402-today.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-402-train.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-402-log.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-402-progress.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-402-coaches.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-430-today.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-430-train.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-430-log.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-430-progress.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-dark-430-coaches.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-light-390-today.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-light-390-log.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ },
+ {
+  "file": "en-light-390-progress.png",
+  "overflowX": false,
+  "dir": "ltr",
+  "smallTargets": []
+ }
+]

@@ -94,11 +94,76 @@ describe("API router (Edge Function)", () => {
     expect((await call("/me", { token: t, origin: "https://evil.example" })).headers.get("access-control-allow-origin")).toBeNull();
   });
 
+  it("keeps check-in answers when 'Adjust today' changes modifiers, and vice versa", async () => {
+    mockSupabaseAuth();
+    const t = token("athlete@example.com", "oauth");
+    const post = (body: unknown) => call("/plan", { method: "POST", token: t, body: JSON.stringify(body), headers: { "content-type": "application/json" } });
+    expect((await post({ energy: 2, stress: 4, timeMin: 40 })).status).toBe(200);
+    expect((await post({ modifiers: ["tired"] })).status).toBe(200);
+    const { checkin } = (await (await call("/checkin", { token: t })).json()) as { checkin: { energy: number; stress: number; timeMin: number; modifiers: string[] } };
+    expect(checkin).toMatchObject({ energy: 2, stress: 4, timeMin: 40, modifiers: ["tired"] });
+    await post({ modifiers: [], energy: null, stress: null, timeMin: null });
+  });
+
+  it("says when coach chat is not configured, instead of answering", async () => {
+    mockSupabaseAuth();
+    const t = token("athlete@example.com", "oauth");
+    const r = await call("/coaches/chat", { method: "POST", token: t, body: JSON.stringify({ coach: "pace", text: "Should I run today?" }), headers: { "content-type": "application/json" } });
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ ok: false, reason: "not_configured" });
+    expect((await call("/coaches/chat", { method: "POST", token: t, body: JSON.stringify({ coach: "nobody", text: "hi" }), headers: { "content-type": "application/json" } })).status).toBe(400);
+    const hist = (await (await call("/coaches/chat?coach=pace", { token: t })).json()) as { messages: unknown[]; chatAvailable: boolean };
+    expect(hist).toMatchObject({ messages: [], chatAvailable: false });
+  });
+
   it("runs the daily job only with CRON_SECRET, and gives the Apple Health URL on this API", async () => {
     mockSupabaseAuth();
     expect((await call("/cron/daily", { token: token("athlete@example.com", "oauth") })).status).toBe(401);
     expect((await call("/cron/daily", { token: "cron-secret-value" })).status).toBe(200);
     const devices = (await (await call("/view/devices", { token: token("athlete@example.com", "oauth") })).json()) as { ingestUrl: string };
     expect(devices.ingestUrl).toBe(`${BASE}/ingest/apple-health`);
+  });
+
+  it("connects Apple Health with a one-time token that can be rotated and revoked", async () => {
+    mockSupabaseAuth();
+    const t = token("athlete@example.com", "oauth");
+    const ingest = (tok: string) => call("/ingest/apple-health", { method: "POST", token: tok, body: JSON.stringify({ samples: [{ type: "resting_heart_rate", value: 51, date: "2026-12-01" }] }), headers: { "content-type": "application/json" } });
+    expect((await ingest("fah_not-a-real-token-0000000000000000")).status).toBe(401);
+    const first = (await (await call("/connect/apple-health", { method: "POST", token: t })).json()) as { token: string; url: string };
+    expect(first.url).toBe(`${BASE}/ingest/apple-health`);
+    expect((await ingest(first.token)).status).toBe(200);
+    const second = (await (await call("/connect/apple-health", { method: "POST", token: t })).json()) as { token: string };
+    expect((await ingest(first.token)).status).toBe(401);
+    expect((await ingest(second.token)).status).toBe(200);
+    expect((await call("/connect/apple-health", { method: "POST", token: t, demo: true })).status).toBe(400);
+    await call("/connect/apple-health", { method: "DELETE", token: t });
+    expect((await ingest(second.token)).status).toBe(401);
+  });
+
+  it("checks a Garmin key with Garmin before saving it, and never returns it", async () => {
+    const auth = mockSupabaseAuth();
+    const exp = Math.floor(Date.now() / 1000) + 86400;
+    const jwt = `x.${Buffer.from(JSON.stringify({ exp })).toString("base64url")}.y`;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.startsWith(AUTH_URL)) return auth(input, init);
+      if (url.includes("/personal-api-key/token")) {
+        const key = new Headers(init?.headers).get("authorization");
+        return key === "ApiKey good-garmin-key-1234567890" ? new Response(jwt) : new Response("no", { status: 401 });
+      }
+      return new Response(null, { status: 204 });
+    }));
+    const t = token("athlete@example.com", "oauth");
+    const connect = (apiKey: string) => call("/connect/garmin", { method: "POST", token: t, body: JSON.stringify({ apiKey }), headers: { "content-type": "application/json" } });
+    const bad = await connect("wrong-garmin-key-1234567890");
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toMatchObject({ error: "garmin_key_rejected" });
+    expect(((await (await call("/view/devices", { token: t })).json()) as { garminKey: boolean }).garminKey).toBe(false);
+    expect((await connect("good-garmin-key-1234567890")).status).toBe(200);
+    const devices = await (await call("/view/devices", { token: t })).text();
+    expect(JSON.parse(devices).garminKey).toBe(true);
+    expect(devices).not.toContain("good-garmin-key");
+    expect((await call("/connect/garmin", { method: "DELETE", token: t })).status).toBe(200);
+    expect(((await (await call("/view/devices", { token: t })).json()) as { garminKey: boolean }).garminKey).toBe(false);
   });
 });

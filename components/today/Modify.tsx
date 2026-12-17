@@ -34,15 +34,15 @@ export default function Modify({ initial, pain }: { initial: Modifier[]; pain: b
   }
 
   return (
-    <div className="card tight" aria-busy={pending}>
-      <div className="card-title"><h2>{t("modify")}</h2>{pending && <span className="xs muted">{t("updating")}</span>}</div>
-      <div className="row wrap" role="group" aria-label={t("modify")}>
+    <section className="section" aria-busy={pending} aria-labelledby="adjust">
+      <div className="section-head"><h2 id="adjust">{t("modify")}</h2>{pending && <span className="meta">{t("updating")}</span>}</div>
+      <div className="chips" role="group" aria-label={t("modify")}>
         {OPTIONS.map((m) => (
           <button key={m} className="chip" aria-pressed={mods.includes(m)} onClick={() => toggle(m)} disabled={pending}>{t(`mod_${m}`)}</button>
         ))}
         <button className="chip danger" aria-pressed={painOn} onClick={() => send(mods, !painOn)} disabled={pending}>{t("painToggle")}</button>
       </div>
-      {error && <p className="xs" style={{ color: "var(--bad)", marginBlockEnd: 0 }}>{t("error")}</p>}
-    </div>
+      {error && <p className="xs" style={{ color: "var(--error)", marginBlockStart: "var(--s2)" }}>{t("error")}</p>}
+    </section>
   );
 }

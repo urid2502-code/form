@@ -51,6 +51,8 @@ export function decideDay(ctx: CoachContext): DayDecision {
   let intensity = readiness.intensity;
   let capMinutes = profile.minutesPerDay;
   if (mods.includes("short_30")) { capMinutes = 30; reasons.push("short_on_time"); }
+  const timeMin = ctx.checkin?.timeMin ?? null;
+  if (timeMin && timeMin < capMinutes) { capMinutes = Math.max(15, timeMin); if (!reasons.includes("short_on_time")) reasons.push("short_on_time"); }
   if (mods.includes("tired") && intensity !== "rest") { intensity = DOWN[intensity]; reasons.push("feels_tired"); }
   if (mods.includes("great") && readiness.status !== "low" && readiness.status !== "very_low" && readiness.score !== null) { intensity = UP[intensity]; reasons.push("feels_great"); }
   if (load.flags.includes("load_spike") || load.flags.includes("run_volume_jump")) {
@@ -240,6 +242,14 @@ const LIB: Record<StrengthSession["focus"], Ex[]> = {
     { he: "בירד דוג", en: "Bird dog", reps: "8/side", rest: 45, db: true, bw: true },
   ],
 };
+
+/** The exercise library the planner draws from, for the Train screen. */
+export function exerciseLibrary(loc: Locale) {
+  return (Object.keys(LIB) as StrengthSession["focus"][]).map((focus) => ({
+    focus,
+    exercises: LIB[focus].map((e) => ({ name: L(loc, e), reps: e.reps, restSec: e.rest, dumbbells: Boolean(e.db), bodyweight: Boolean(e.bw) })),
+  }));
+}
 
 function buildStrength(ctx: CoachContext, focus: StrengthSession["focus"], intensity: Intensity, minutes: number, noGym: boolean): StrengthSession {
   const loc = ctx.locale;

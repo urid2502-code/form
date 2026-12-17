@@ -4,11 +4,11 @@ Apple Health keeps data on the iPhone. A web app cannot read it directly, so the
 
 ```
 POST https://<project-ref>.supabase.co/functions/v1/api/ingest/apple-health
-Authorization: Bearer <INGEST_TOKEN>
+Authorization: Bearer fah_…
 Content-Type: application/json
 ```
 
-The exact URL is shown in FORM under **Devices → Apple Health**.
+In FORM, open **Profile → Integrations → Apple Health → Create connection**. The screen shows the URL and the token once, with copy buttons. Only a SHA-256 hash of the token is stored. **New token** replaces it (the old one stops working) and **Disconnect** revokes it. An `INGEST_TOKEN` server setting, if present, also keeps working.
 
 Data is only ever written to your real account, never to the demo account. Sending the same days again is safe because every record is upserted.
 
@@ -17,7 +17,7 @@ Data is only ever written to your real account, never to the demo account. Sendi
 1. Install **Health Auto Export – JSON+CSV** from the App Store. REST automations need its premium tier.
 2. Create an automation of type **REST API**:
    - URL: the address above
-   - Header: `Authorization` = `Bearer <INGEST_TOKEN>`
+   - Header: `Authorization` = `Bearer fah_…` (the token from the Integrations screen)
    - Format **JSON**, Aggregate data: **Day**, Period: **Since last sync** or **Last 7 days**
    - Metrics: Heart Rate Variability, Resting Heart Rate, Sleep Analysis, Step Count, Weight, VO2 Max, Respiratory Rate, Blood Oxygen, Dietary Energy, Protein, Carbohydrates, Total Fat, Fiber, Dietary Sugar, Sodium, Dietary Water
    - Workouts: on

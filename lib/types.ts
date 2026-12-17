@@ -103,6 +103,9 @@ export interface CheckIn {
   energy?: number | null;
   soreness?: number | null;
   stress?: number | null;
+  motivation?: number | null;
+  sleepQuality?: number | null;
+  timeMin?: number | null;
   painOrIllness?: boolean;
   notes?: string | null;
   modifiers: Modifier[];

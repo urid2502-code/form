@@ -128,20 +128,24 @@ export async function loadNutrition(db: Db, userId: string, from: string, to: st
 }
 
 export async function getCheckin(db: Db, userId: string, date: string): Promise<CheckIn | null> {
-  const r = await db.query<{ energy: number | null; soreness: number | null; stress: number | null; pain_or_illness: boolean; notes: string | null; modifiers: Modifier[] }>(
-    "select energy, soreness, stress, pain_or_illness, notes, modifiers from checkins where user_id = $1 and date = $2",
+  const r = await db.query<{ energy: number | null; soreness: number | null; stress: number | null; motivation: number | null; sleep_quality: number | null; time_min: number | null; pain_or_illness: boolean; notes: string | null; modifiers: Modifier[] }>(
+    "select energy, soreness, stress, motivation, sleep_quality, time_min, pain_or_illness, notes, modifiers from checkins where user_id = $1 and date = $2",
     [userId, date],
   );
   if (!r[0]) return null;
-  return { energy: r[0].energy, soreness: r[0].soreness, stress: r[0].stress, painOrIllness: r[0].pain_or_illness, notes: r[0].notes, modifiers: r[0].modifiers ?? [] };
+  const x = r[0];
+  return { energy: x.energy, soreness: x.soreness, stress: x.stress, motivation: x.motivation, sleepQuality: x.sleep_quality, timeMin: x.time_min, painOrIllness: x.pain_or_illness, notes: x.notes, modifiers: x.modifiers ?? [] };
 }
 
 export async function saveCheckin(db: Db, userId: string, date: string, c: CheckIn) {
   await db.query(
-    `insert into checkins (user_id, date, energy, soreness, stress, pain_or_illness, notes, modifiers) values ($1,$2,$3,$4,$5,$6,$7,$8::text::jsonb)
+    `insert into checkins (user_id, date, energy, soreness, stress, motivation, sleep_quality, time_min, pain_or_illness, notes, modifiers)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::text::jsonb)
      on conflict (user_id, date) do update set energy = excluded.energy, soreness = excluded.soreness, stress = excluded.stress,
+       motivation = excluded.motivation, sleep_quality = excluded.sleep_quality, time_min = excluded.time_min,
        pain_or_illness = excluded.pain_or_illness, notes = excluded.notes, modifiers = excluded.modifiers, updated_at = now()`,
-    [userId, date, c.energy ?? null, c.soreness ?? null, c.stress ?? null, Boolean(c.painOrIllness), c.notes ?? null, JSON.stringify(c.modifiers)],
+    [userId, date, c.energy ?? null, c.soreness ?? null, c.stress ?? null, c.motivation ?? null, c.sleepQuality ?? null, c.timeMin ?? null,
+      Boolean(c.painOrIllness), c.notes ?? null, JSON.stringify(c.modifiers)],
   );
 }
 
@@ -211,7 +215,7 @@ export async function deleteAllData(db: Db, userId: string) {
 }
 
 export async function exportAllData(db: Db, userId: string) {
-  const tables = ["users", "profiles", "sources", "sync_runs", "daily_metrics", "activities", "nutrition_entries", "nutrition_targets", "checkins", "plans", "memory_items"];
+  const tables = ["users", "profiles", "sources", "sync_runs", "daily_metrics", "activities", "nutrition_entries", "nutrition_targets", "checkins", "plans", "memory_items", "workout_sets", "coach_messages"];
   const out: Record<string, unknown[]> = {};
   for (const t of tables) out[t] = await db.query(`select * from ${t} where ${t === "users" ? "id" : "user_id"} = $1`, [userId]);
   return out;

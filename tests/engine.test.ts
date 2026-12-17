@@ -10,6 +10,7 @@ import { assessFueling, computeTargets, dailyIntake, logStatus } from "@/lib/eng
 import { composeRulesPlan, decideDay, plannedLoad } from "@/lib/engine/plan-rules";
 import { reviewPlan, extractMeasurements } from "@/lib/agents/safety";
 import type { CoachContext } from "@/lib/engine/context-types";
+import { compareRun, personalRecords, reviewNotes, weekNumbers } from "@/lib/engine/analysis";
 
 const D = "2026-12-17"; // a Thursday
 
@@ -282,5 +283,52 @@ describe("safety agent", () => {
       const r = reviewPlan(ctx, d, rules, rules, t);
       expect(r.checks.filter((c) => !c.ok).map((c) => c.id)).toEqual([]);
     }
+  });
+});
+
+describe("post-workout analysis, records and weekly review", () => {
+  const run = (id: number, daysAgo: number, km: number, min: number, hr: number | null): Activity => ({
+    id, source: "garmin", externalId: String(id), sport: "run", startTime: `${addDays(D, -daysAgo)}T06:00:00Z`, localDate: addDays(D, -daysAgo),
+    durationS: min * 60, distanceM: km * 1000, avgHr: hr,
+  });
+
+  it("compares a run only with runs of similar distance, and says when there are too few", () => {
+    const history = [run(1, 3, 8, 44, 150), run(2, 6, 8.2, 45, 151), run(3, 9, 7.8, 43, 149), run(4, 12, 20, 120, 145)];
+    const same = run(9, 0, 8, 44, 150);
+    expect(compareRun(same, history)).toMatchObject({ status: "ok", similar: 3, verdict: "typical", paceDeltaS: 0 });
+    const better = run(10, 0, 8, 42, 145); // faster at a lower heart rate
+    const c = compareRun(better, history);
+    expect(c.verdict).toBe("more_efficient");
+    expect(c.paceDeltaS).toBeLessThan(0);
+    expect(c.hrDelta).toBe(-5);
+    expect(compareRun(run(11, 0, 20, 118, 146), history)).toMatchObject({ status: "insufficient", similar: 1, verdict: null });
+  });
+
+  it("finds records from imported runs and estimates 1RM only from 1-12 rep sets", () => {
+    const acts = [run(1, 3, 5, 25, 160), run(2, 10, 10, 52, 155), run(3, 20, 21.1, 115, 150)];
+    const recs = personalRecords(acts, [
+      { date: D, exercise: "Bench", weightKg: 80, reps: 5 },
+      { date: D, exercise: "Bench", weightKg: 60, reps: 20 }, // too many reps to estimate from
+    ]);
+    const get = (k: string) => recs.find((r) => r.key === k);
+    expect(get("longest_run")?.value).toBe(21.1);
+    expect(get("best_pace_5k")?.value).toBe(300); // 5:00/km beats the longer runs
+    expect(get("best_pace_10k")?.value).toBe(312);
+    expect(get("e1rm")).toMatchObject({ exercise: "Bench", value: 93.5 });
+  });
+
+  it("reviews the week against the four weeks before, without noise", () => {
+    const start = addDays(D, -10), end = addDays(D, -4);
+    const acts = [run(1, 9, 8, 45, 150), run(2, 7, 10, 55, 150), run(3, 20, 8, 45, 150)];
+    const metrics = [
+      ...Array.from({ length: 28 }, (_, i) => ({ date: addDays(start, -1 - i), metric: "hrv_ms", value: 60 })),
+      ...Array.from({ length: 7 }, (_, i) => ({ date: addDays(start, i), metric: "hrv_ms", value: 52 })),
+      ...Array.from({ length: 7 }, (_, i) => ({ date: addDays(start, i), metric: "sleep_s", value: 7.5 * 3600 })),
+    ];
+    const w = weekNumbers({ start, end }, acts, metrics, { runDays: [1, 3, 5], liftDays: [] }, Array.from({ length: 7 }, () => ({ kcal: null, proteinG: null })));
+    expect(w).toMatchObject({ runs: 2, runKm: 18, plannedRuns: 3, hrv: 52, sleepH: 7.5, nutritionDays: 0 });
+    expect(w.baseline.hrv).toBe(60);
+    const codes = reviewNotes(w, null).map((n) => n.code);
+    expect(codes).toEqual(["plan_short", "hrv_down", "run_jump", "nutrition_sparse"]); // 18 km vs ~2 km a week before
   });
 });

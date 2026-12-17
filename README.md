@@ -1,8 +1,8 @@
 # FORM — personal coaching team
 
-FORM is a mobile-first web app (installable on iPhone from Safari) that reads your Garmin, Apple Health and MyFitnessPal data, works out your readiness and training load, and gives you one coordinated plan for today, from a team of AI coaches checked by a safety layer. It also logs food by photo, barcode, label, voice or text.
+FORM is a mobile-first web app (installable on iPhone from Safari) that reads your Garmin, Apple Health and MyFitnessPal data, works out your readiness and training load, and gives you one coordinated plan for today, from a team of AI coaches checked by a safety layer. All data comes from the connected apps: nothing is typed in by hand (manual entry is switched off in `lib/features.ts`).
 
-**This is phase 1:** Today screen, data sources, coaching agents, nutrition and food logging. The research department (phase 2), The Grill onboarding, the workout player, weekly board and progress charts are not built yet. See `docs/FEATURES.md`.
+**Status:** Release 1 of the master prompt: five tabs (Today, Train, Log, Progress, Coaches), activity analysis, records, weekly review, The Grill, in-app connections. The research pipeline, AI coach chat (needs a paid key) and push notifications are not running yet. See `docs/ROADMAP.md` and `docs/KNOWN_LIMITATIONS.md`.
 
 ## Run it on your computer (Windows, macOS or Linux)
 
@@ -31,7 +31,7 @@ npm run build:api # API bundle for the Supabase Edge Function
 - **API:** one Supabase Edge Function, `api`, deployed from your computer with `npm run deploy:function`. It holds every server setting and talks to the database.
 - **Sign-in:** Google through Supabase Auth. Only `FORM_OWNER_EMAIL`, signed in with Google, gets in.
 - **Database:** Supabase Postgres, in its own schema `form` with its own role `form_app`.
-- **Garmin:** pulled when you open the app, at most every 6 hours. `/cron/daily` (with `CRON_SECRET`) is there if you ever want an external scheduler.
+- **Scheduled sync:** Supabase Cron job `form-sync` calls `/cron/daily` every 3 hours (bearer from Vault secret `form_cron_secret`). Garmin is also pulled when you open the app if the last pull is over 3 hours old.
 
 ## Deploy, then use it on your iPhone
 
@@ -74,10 +74,13 @@ Open https://urid2502-code.github.io/form/ in Safari, tap **Share → Add to Hom
 
 | Source | How | Setup |
 |---|---|---|
-| Garmin | Official **Personal API**, read-only, your own data | Create a key at connect.garmin.com → Settings → Personal API, then set `GARMIN_PERSONAL_API_KEY`. The first sync pulls 42 days to build baselines. |
-| Apple Health | Your iPhone pushes data to FORM, because Apple Health has no cloud API | Set `INGEST_TOKEN`, then follow `docs/APPLE_HEALTH.md` (Health Auto Export app or an iOS Shortcut). |
-| MyFitnessPal | Its API is closed to new developers. FORM uses MFP → Apple Health sync, plus the Premium CSV export | Turn on MFP's Apple Health sharing. Optionally upload the export CSVs in **Devices**. |
-| FIT files | Manual fallback | Upload in **Devices**. |
+Everything is set up in the app: **Profile → Integrations**.
+
+| Source | How | Setup |
+|---|---|---|
+| Garmin | Official **Personal API**, read-only, your own data | Create a key at connect.garmin.com → Settings → Personal API and paste it in Integrations. FORM checks it with Garmin, stores it encrypted and imports 6 weeks. |
+| Apple Health | Your iPhone pushes data to FORM, because Apple Health has no cloud API | **Create connection** in Integrations gives a URL and a token for the Health Auto Export app. See `docs/APPLE_HEALTH.md`. |
+| MyFitnessPal | No public API. It reaches FORM through Apple Health and Garmin Connect | In MyFitnessPal: Sync Apps & Devices → Apple Health (nutrition) and/or Garmin Connect. |
 
 Duplicates are handled automatically. A run that arrives from both Garmin and Apple Health counts once. MyFitnessPal food that arrives three ways (CSV, Apple Health, Garmin) counts once. A meal logged in FORM and again in MyFitnessPal also counts once. See `docs/ARCHITECTURE.md`.
 
@@ -92,5 +95,8 @@ Without an AI key, FORM uses its deterministic rules engine and labels the plan 
 - `docs/INTEGRATIONS.md`: what each external source can and cannot provide, and what needs approval
 - `docs/APPLE_HEALTH.md`: setting up the iPhone side
 - `docs/PRIVACY.md`: privacy and security model
-- `docs/FEATURES.md`: implemented features, remaining work, limitations
+- `docs/ROADMAP.md`: what works, what's partial, what's not built (R1/R2/R3)
+- `docs/KNOWN_LIMITATIONS.md`, `docs/DECISIONS.md`, `docs/SECURITY.md`, `docs/TESTING.md`, `docs/DATA_SOURCES.md`, `docs/RESEARCH_PIPELINE.md`
+- `docs/DESIGN_SYSTEM.md`, `docs/DESIGN_QA_REPORT.md`, `docs/DESIGN_TOOLKIT.md`, `design/` (references, screenshots, comparisons)
+- `HANDOFF.md`: where things stand and what to do next
 - `CLAUDE.md`: conventions for further development

@@ -27,7 +27,7 @@ export interface PlanResult {
 
 const DAILY_AI_CAP = Number(process.env.FORM_AI_DAILY_PLAN_CAP ?? 12);
 
-function compactContext(ctx: CoachContext, targets: Targets | null, d: DayDecision) {
+export function compactContext(ctx: CoachContext, targets: Targets | null, d: DayDecision) {
   // Only what the coaches need. No name, no raw history, no identifiers.
   const { profile } = ctx;
   return {

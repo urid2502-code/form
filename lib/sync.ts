@@ -21,11 +21,11 @@ export interface SyncOutcome {
   details?: Record<string, number>;
 }
 
-export async function syncGarmin(db: Db, userId: string, opts: { days?: number } = {}): Promise<SyncOutcome> {
-  const client = GarminClient.fromEnv(db, userId);
+export async function syncGarmin(db: Db, userId: string, opts: { days?: number; client?: GarminClient } = {}): Promise<SyncOutcome> {
+  const client = opts.client ?? await GarminClient.forUser(db, userId);
   if (!client) {
     await setSource(db, userId, "garmin", "not_connected", { error: null });
-    return { provider: "garmin", status: "not_configured", records: 0, message: "GARMIN_PERSONAL_API_KEY is not set" };
+    return { provider: "garmin", status: "not_configured", records: 0, message: "Garmin is not connected" };
   }
   const user = await getUser(db, userId);
   const tz = user?.timezone ?? "Asia/Jerusalem";

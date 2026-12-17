@@ -1,33 +1,51 @@
 # Handoff: where FORM stands (17 Dec 2026)
 
+Read this first, then `CLAUDE.md` (rules), `docs/ROADMAP.md` (status per feature) and `docs/KNOWN_LIMITATIONS.md`.
+
+## What the owner asked for (latest)
+1. **Design** per the master prompt and the design brief (dark, minimal, five tabs, matching the reference mockups).
+2. **Google sign-in** as the only login (done; owner = urid2502@gmail.com).
+3. **All data pulled automatically** from Garmin, Apple Health and MyFitnessPal, kept up to date. **No manual entry for now**: no adding food, check-ins or workouts by hand.
+4. Keep the Supabase and Google setup as it is.
+
 ## Live
-- **Web app:** https://urid2502-code.github.io/form/ (GitHub Pages, static). Every push to `main` runs `.github/workflows/pages.yml` (no secrets).
-- **API:** Supabase Edge Function `api` in project `uri-q` (`kxwuwnygyhadbmebmkza`, Frankfurt): https://kxwuwnygyhadbmebmkza.supabase.co/functions/v1/api
-- **Database:** the same Supabase project, schema `form`, role `form_app` (search_path `form`). The project's other tables are untouched. Tables are created on the first API request.
-- **Sign-in:** Google through Supabase Auth; only `FORM_OWNER_EMAIL` (urid2502@gmail.com) gets in.
-- **API deploy:** from your computer, like NomadPay: `$env:SUPABASE_ACCESS_TOKEN = 'sbp_…'; npm run deploy:function` (settings in `.env.local`, never committed). Nothing is stored on GitHub.
-- **Garmin:** pulled when the app opens, at most every 6 hours.
-- **Vercel and Neon are no longer used.** The old Vercel project (`form-virid-pi.vercel.app`) and its Neon database can be deleted from the Vercel dashboard.
+- **Web app:** https://urid2502-code.github.io/form/ (GitHub Pages). Every push to `main` runs `.github/workflows/pages.yml` (tests → build → deploy; no secrets).
+- **API:** Supabase Edge Function `api` (v8), project `uri-q` (`kxwuwnygyhadbmebmkza`): https://kxwuwnygyhadbmebmkza.supabase.co/functions/v1/api
+- **Database:** same project, schema `form`, role `form_app`. Migrations 001–004 run automatically on the first request.
+- **Scheduled sync:** Supabase Cron job `form-sync` (`15 */3 * * *`) → `GET /cron/daily` with the bearer from Vault secret `form_cron_secret`. Verified: returns 200 (`garmin: not_configured` until Garmin is connected).
+- **Deploy the API:** `$env:SUPABASE_ACCESS_TOKEN='sbp_…'; npm run deploy:function` (reads `.env.local`, which is not in git: on a new computer, recreate it from `.env.example` and the values the owner keeps).
 
-## Run locally (Windows, VS Code)
+## Done in this session
+- **Design system and all R1 screens:** Today, Train (week/history/library), session detail, **activity detail with post-workout analysis** (vs similar runs, Garmin fields as reported, HR zones), Log, Progress (+ goals, **records**), Coaches (+ **weekly review**, chat, research placeholder), The Grill, notifications, profile, integrations. Hebrew RTL default + English, dark + light.
+- **Connections in the app** (`app/devices/page.tsx`, `lib/connections.ts`, routes `/connect/garmin`, `/connect/apple-health`):
+  - Garmin: paste the Personal API key → checked with Garmin → stored AES-GCM encrypted (`FORM_ENCRYPTION_KEY`) → first sync imports 6 weeks.
+  - Apple Health: "Create connection" shows URL + token once (stored as a hash) for the Health Auto Export app.
+  - MyFitnessPal: no API exists; arrives through Apple Health and Garmin Connect, deduplicated per day.
+- **Manual entry off:** `lib/features.ts` `MANUAL_ENTRY = false` hides the food logger, check-in, workout player and file uploads. Code and API routes remain.
+- **Visual QA:** 78 real screenshots (`design/screenshots`), reference comparisons (`design/comparisons`), report `docs/DESIGN_QA_REPORT.md`. Re-run: `npm run api`, build with base path, `node scripts/serve-static.mjs`, `npm run qa:screens`, `python scripts/compare-refs.py`.
+- **Docs:** DESIGN_SYSTEM, ROADMAP, DECISIONS, KNOWN_LIMITATIONS, SECURITY, TESTING, DATA_SOURCES, RESEARCH_PIPELINE, DESIGN_TOOLKIT, DESIGN_QA_REPORT. Project skills in `.claude/skills/` and dev agents in `.claude/agents/`.
+- 60 tests pass; typecheck and both builds pass.
+
+## Waiting for the owner (can't be done without him)
+1. **Connect Garmin:** create a key at connect.garmin.com → Settings → Personal API (on a computer), paste it in FORM → Profile → Integrations → Garmin.
+2. **Connect Apple Health:** in Integrations → Apple Health → Create connection; on the iPhone install Health Auto Export, add a REST automation with the URL and header shown (hourly). REST automations may need that app's paid tier.
+3. **MyFitnessPal:** in MyFitnessPal → Sync Apps & Devices, connect Apple Health (allow Nutrition) and/or Garmin Connect.
+4. **Revoke the Supabase access token** that was pasted in chat (supabase.com/dashboard/account/tokens) and make a new one for deploys.
+5. **Delete the 5 unused GitHub repo secrets** (Settings → Secrets and variables → Actions). Nothing uses them.
+6. Decide on an **AI key** (`ANTHROPIC_API_KEY`, paid) for coach chat, AI plans and the research pipeline. Add it to `.env.local` and redeploy.
+
+## Next steps for the next Claude (in order)
+1. After the owner connects Garmin: check Integrations → sync history, then `/view/train` and an activity screen with real data. Fix any field mapping in `lib/integrations/garmin/mapper.ts` (raw payloads are in `raw_records`, so re-running the mapping is enough).
+2. Same for the first Apple Health upload (`lib/integrations/applehealth.ts`).
+3. Morning brief: a second cron job + `/cron/brief` route producing a short deterministic summary; web push later.
+4. Research pipeline per `docs/RESEARCH_PIPELINE.md` (needs the AI key and a budget).
+5. Design items still open in `docs/DESIGN_QA_REPORT.md` (Profile as a pure list, chat bubbles once the AI key exists, a real iPhone pass).
+
+## Run locally
 ```powershell
-git clone https://github.com/urid2502-code/form.git
-cd form
+git clone https://github.com/urid2502-code/form.git; cd form
 npm install
-npm run api        # API on http://localhost:8787, no login locally, data in .data/pglite
-npm run dev        # web app on http://localhost:3000
-npm test
+npm run api   # http://localhost:8787, no login, data in .data/pglite
+npm run dev   # http://localhost:3000 (Profile → Demo mode for synthetic data)
+npm test; npm run typecheck; npm run build; npm run build:api
 ```
-
-## Read first
-`CLAUDE.md` (conventions and rules), `docs/ARCHITECTURE.md`, `docs/AGENTS.md`, `docs/INTEGRATIONS.md`, `docs/FEATURES.md`.
-
-## Original specs
-`docs/specs/01–04`: core app, MyFitnessPal and nutrition, food intelligence, research department.
-
-## Next phases (in order)
-1. **Research department** (`docs/specs/04`): a daily job pulling from PubMed E-utilities, Europe PMC, OpenAlex and Crossref (free, no keys); dedupe by DOI; cheap-model screening and stronger-model evaluation; evidence grades; versioned `knowledge_items` table with retrieval for the coaches; a FORM Research feed; program changes need user approval; individual response tracking. External text is untrusted data.
-2. **The Grill** onboarding (adaptive interview that writes to `profiles` and `memory_items`, with provenance) and an editable memory view.
-3. **Workout player** (sets, rest timer, RPE/RIR logging, PRs, writes `activities` with source `form`), plus a "Start workout" button on Today.
-4. Coach chat screens, the weekly coaching board, progress charts, web push notifications.
-5. Running the food-recognition benchmark on real photos with known weights (`npm run benchmark:food`).

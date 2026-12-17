@@ -1,0 +1,16 @@
+{
+  "note": "Originals in source/ (A, B, C from FORM_Complete_Claude_Brief.pdf pages 5-7; 0 = master prompt collage). Crops in screens/ exclude phone frames and status bars. Master prompt labels override reference labels (Home/Fuel/You -> Today/Log/Profile in header). Reference B's 'Connected' states are illustrative, not real.",
+  "viewport": { "width": 390, "height": 844, "colorScheme": "dark" },
+  "screens": [
+    { "route": "/", "route_screen": "today", "crop": "screens/A-today.png", "alt": "screens/B-today.png" },
+    { "route": "/train/", "route_screen": "train", "crop": "screens/B-train.png", "alt": "screens/A-train.png" },
+    { "route": "/train/session/?i=0", "route_screen": "session", "crop": "screens/A-strength.png", "alt": "screens/B-strength.png" },
+    { "route": "/log/", "route_screen": "log", "crop": "screens/B-fuel.png", "alt": "screens/A-nutrition.png" },
+    { "route": "/progress/", "route_screen": "progress", "crop": "screens/B-progress.png", "alt": "screens/A-progress.png" },
+    { "route": "/coaches/", "route_screen": "coaches", "crop": "screens/B-coaches.png", "alt": "screens/A-coaches.png" },
+    { "route": "/coaches/chat/?c=pace", "route_screen": "chat", "crop": "screens/B-chat.png" },
+    { "route": "/devices/", "route_screen": "integrations", "crop": "screens/B-integrations.png" },
+    { "route": "/profile/", "route_screen": "profile", "crop": "screens/A-profile.png" }
+  ],
+  "brand": { "wordmark": "screens/C-wordmark.png", "icon": "screens/C-icon.png", "note": "C is geometry only: use the ice-blue dot, not its grey one." }
+}

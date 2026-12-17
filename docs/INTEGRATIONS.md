@@ -1,10 +1,20 @@
 # External integrations: what is available and what needs approval
 
-Checked December 2026. Nothing listed here was tested against the live services from the build environment, because it had no network access to them. The adapters are written against the official documentation and clients and are tested with recorded and mocked responses.
+Checked December 2026. The adapters are written against the official documentation and clients and are tested with mocked responses. None has been run against your real Garmin or Apple Health account yet: that happens the first time you connect them.
+
+## How data stays current (no manual entry)
+
+| Source | How it arrives | When |
+|---|---|---|
+| Garmin | FORM pulls from Garmin's Personal API with the key you paste once in **Integrations** (stored AES-GCM encrypted) | Every 3 hours (Supabase Cron job `form-sync`, 15 past the hour) and when you open the app if the last pull is over 3 hours old. The first pull imports 6 weeks. |
+| Apple Health | Your iPhone pushes to `/ingest/apple-health` (Health Auto Export REST automation) with the token from **Integrations** | Whenever the automation runs (hourly is recommended) |
+| MyFitnessPal | No API. Its diary reaches FORM through Apple Health (nutrition) and Garmin Connect (food log) | With those two syncs. The same day is counted once (`lib/engine/nutrition.ts`). |
+
+Manual entry (food logger, check-in, workout logger) is switched off with `MANUAL_ENTRY = false` in `lib/features.ts`. The code and API routes remain; set it to `true` to bring them back.
 
 ## Garmin: Personal API (official)
 
-- **Access:** a key you create yourself at connect.garmin.com/app/settings/personalApiToken. It is free and needs no approval. Garmin describes it as for one person's own data, not commercial multi-user apps.
+- **Access:** a key you create yourself at connect.garmin.com/app/settings/personalApiToken. It is free and needs no approval. Paste it in **Integrations**: FORM checks it with Garmin before saving it, and never sends it back to the browser. A `GARMIN_PERSONAL_API_KEY` server setting overrides the saved key. Garmin describes it as for one person's own data, not commercial multi-user apps.
 - **Auth:** `POST /personalapitoken-service/personal-api/personal-api-key/token` with `Authorization: ApiKey <key>` returns a plain-text JWT, valid for about 24 hours. FORM caches it and refreshes it an hour early. Endpoints follow Garmin's own client (github.com/garmin/connect-personal-api-python).
 - **Used:** daily summaries (resting HR, steps, stress, Body Battery), sleep, HRV, weight, VO2 max, activities, hydration, food log, HR zones.
 - **Not available:** pushing workouts or courses to the watch (Training and Courses APIs are business tier), and Training Readiness, Training Status and recovery time (not in the personal endpoints).
@@ -20,7 +30,8 @@ Checked December 2026. Nothing listed here was tested against the live services 
 
 - **API:** closed. Its developer page says it is not accepting requests for API access. No unofficial login or scraping is used.
 - **Route 1:** MyFitnessPal → Apple Health nutrition sharing → FORM. This gives daily totals for calories, macros, fiber, sugar, sodium and water.
-- **Route 2:** the Premium CSV export (Nutrition and Progress files), uploaded in Devices. This gives per-meal values and weight history.
+- **Route 2:** MyFitnessPal → Garmin Connect (MyFitnessPal's Sync Apps & Devices) → Garmin food log → FORM. Daily totals.
+- **Route 3 (off for now):** the Premium CSV export, per-meal values. The upload button is hidden while manual entry is off; `POST /import/mfp` still works.
 - **Missing:** individual food names, MyFitnessPal goals (you can type them in Profile, and they are shown separately from FORM's targets), and writing back.
 - A future direct API would be another adapter writing the same `nutrition_entries` rows.
 

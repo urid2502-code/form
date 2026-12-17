@@ -143,10 +143,10 @@ export default function FoodLogger({ onClose }: { onClose: () => void }) {
         {mode === "menu" && (
           <div className="stack">
             <div className="log-options">
-              <button className="log-option" onClick={() => setMode("photo")}><IconCamera />{t("scanMeal")}</button>
-              <button className="log-option" onClick={() => setMode("barcode")}><IconBarcode />{t("scanBarcode")}</button>
-              <button className="log-option" onClick={() => setMode("voice")}><IconMic />{t("speak")}</button>
-              <button className="log-option" onClick={() => setMode("type")}><IconType />{t("type")}</button>
+              <button className="log-option" onClick={() => setMode("photo")}><span className="ico"><IconCamera /></span>{t("scanFood")}</button>
+              <button className="log-option" onClick={() => setMode("barcode")}><span className="ico"><IconBarcode /></span>{t("scanBarcode")}</button>
+              <button className="log-option" onClick={() => setMode("voice")}><span className="ico"><IconMic /></span>{t("speak")}</button>
+              <button className="log-option" onClick={() => setMode("type")}><span className="ico"><IconType /></span>{t("type")}</button>
             </div>
             <SearchPanel onPick={(f) => addFood(f)} onSaved={async (id) => {
               const r = await api("/food/saved");
@@ -175,7 +175,7 @@ export default function FoodLogger({ onClose }: { onClose: () => void }) {
         {mode === "review" && (
           <div className="stack">
             {method === "photo" && <p className="xs muted" style={{ margin: 0 }}>{t("estimateNote")}{notes ? ` ${notes}` : ""}</p>}
-            <div className="card tight">
+            <div>
               {items.map((it) => {
                 const n = nutr(it.food, it.grams);
                 return (
