@@ -1,0 +1,52 @@
+/**
+ * Signed session cookie using Web Crypto (works in middleware and route handlers).
+ * Single-user MVP: one password (APP_PASSWORD) unlocks the athlete account "me".
+ * user_id is carried through every table, so real multi-user auth (e.g. Supabase Auth) can replace this later.
+ */
+export const SESSION_COOKIE = "form_session";
+export const MODE_COOKIE = "form_mode";
+export const REAL_USER = "me";
+
+function secret(): string {
+  const s = process.env.SESSION_SECRET;
+  if (s && s.length >= 32) return s;
+  if (process.env.NODE_ENV === "production") throw new Error("SESSION_SECRET must be set (32+ characters) in production");
+  return "dev-only-session-secret-not-for-production-use";
+}
+
+async function hmac(data: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret()), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
+  return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+export async function signSession(userId: string, days = 30): Promise<string> {
+  const exp = Date.now() + days * 86400000;
+  const body = `${userId}.${exp}`;
+  return `${body}.${await hmac(body)}`;
+}
+
+export async function verifySession(token: string | undefined): Promise<string | null> {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [userId, exp, sig] = parts;
+  if (Number(exp) < Date.now()) return null;
+  const expected = await hmac(`${userId}.${exp}`);
+  if (expected.length !== sig.length) return null;
+  let diff = 0;
+  for (let i = 0; i < sig.length; i++) diff |= sig.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0 ? userId : null;
+}
+
+/** Local development without APP_PASSWORD needs no login. Production always does. */
+export function authDisabled(): boolean {
+  return !process.env.APP_PASSWORD && process.env.NODE_ENV !== "production";
+}
+
+export function timingSafeEqualStr(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
