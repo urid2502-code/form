@@ -85,9 +85,9 @@ jobs:
             v="${!k:-}"
             if [ -n "$v" ]; then printf '%s=%s\n' "$k" "$v" >> "$f"; fi
           done
-          supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" --env-file "$f"
+          supabase secrets set --yes --project-ref "$SUPABASE_PROJECT_REF" --env-file "$f"
       - name: Deploy Edge Function
-        run: supabase functions deploy api --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
+        run: supabase functions deploy api --yes --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
       - name: Smoke test (expects 401 without a token)
         run: |
           code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 "https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/api/me")"
