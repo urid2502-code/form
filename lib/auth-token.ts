@@ -1,10 +1,9 @@
 /**
- * Signed session cookie using Web Crypto (works in middleware and route handlers).
+ * Signed session token using Web Crypto (works in Node, Deno and the browser-facing API).
  * Single-user MVP: one password (APP_PASSWORD) unlocks the athlete account "me".
+ * The web app keeps the token and sends it as "Authorization: Bearer <token>".
  * user_id is carried through every table, so real multi-user auth (e.g. Supabase Auth) can replace this later.
  */
-export const SESSION_COOKIE = "form_session";
-export const MODE_COOKIE = "form_mode";
 export const REAL_USER = "me";
 
 /**

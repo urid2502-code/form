@@ -1,29 +1,24 @@
-import { redirect } from "next/navigation";
-import { headers } from "next/headers";
-import { db, session } from "@/lib/server";
-import { getSources, getUser, recentSyncRuns } from "@/lib/store";
+"use client";
 import { translator, type Locale } from "@/lib/i18n";
+import { useApi } from "@/lib/client";
 import { relTime } from "@/components/ui";
 import ActionButton from "@/components/ActionButton";
 import Upload from "@/components/Upload";
 import DemoBanner from "@/components/DemoBanner";
+import Loading from "@/components/Loading";
 
-export const dynamic = "force-dynamic";
+interface SourceRow { provider: string; status: string; last_sync_at: string | null; last_error: string | null; meta: unknown }
+interface RunRow { provider: string; started_at: string; status: string; records: number; message: string | null }
+interface DevicesData { isDemo: boolean; locale: Locale; sources: SourceRow[]; runs: RunRow[]; garminKey: boolean; ingestReady: boolean; ingestUrl: string }
 
-export default async function DevicesPage() {
-  const s = await session();
-  if (!s) redirect("/login");
-  const d = await db();
-  const user = await getUser(d, s.userId);
-  const locale = (user?.locale === "en" ? "en" : "he") as Locale;
+export default function DevicesPage() {
+  const { data, error, reload } = useApi<DevicesData>("/view/devices");
+  if (!data) return <Loading error={error} onRetry={reload} />;
+  const s = { isDemo: data.isDemo };
+  const locale = data.locale;
   const t = translator(locale);
-  const sources = await getSources(d, s.userId);
-  const runs = await recentSyncRuns(d, s.userId);
-  const h = await headers();
-  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
+  const { sources, runs, garminKey, ingestReady } = data;
   const src = (p: string) => sources.find((x) => x.provider === p);
-  const garminKey = Boolean(process.env.GARMIN_PERSONAL_API_KEY);
-  const ingestReady = Boolean(process.env.INGEST_TOKEN);
 
   const Status = ({ p }: { p: string }) => {
     const x = src(p);
@@ -47,14 +42,14 @@ export default async function DevicesPage() {
         <p className="xs muted">{t("garminMetrics")}</p>
         <p className="xs muted">{t("garminMissing")}</p>
         {src("garmin")?.last_error && <p className="xs" style={{ color: "var(--bad)" }}>{src("garmin")!.last_error}</p>}
-        {!s.isDemo && <ActionButton url="/api/sync/garmin" label={t("syncNow")} busyLabel={t("syncing")} className={garminKey ? "btn small" : "btn small secondary"} />}
+        {!s.isDemo && <ActionButton url="/sync/garmin" label={t("syncNow")} busyLabel={t("syncing")} className={garminKey ? "btn small" : "btn small secondary"} />}
       </section>
 
       <section className="card">
         <div className="card-title"><h2>{t("appleHealth")}</h2><Status p="apple_health" /></div>
         <p className="small" style={{ marginBlockStart: 0 }}>{t("appleHow")}</p>
         <code className="xs" style={{ display: "block", padding: 10, background: "var(--surface-2)", borderRadius: 10, direction: "ltr", wordBreak: "break-all", whiteSpace: "pre-wrap" }}>
-          POST {origin}/api/ingest/apple-health{"\n"}Authorization: Bearer {ingestReady ? "<INGEST_TOKEN>" : "(set INGEST_TOKEN on the server)"}
+          POST {data.ingestUrl}{"\n"}Authorization: Bearer {ingestReady ? "<INGEST_TOKEN>" : "(set INGEST_TOKEN on the server)"}
         </code>
         <p className="xs muted">{t("appleMetrics")}</p>
         {((src("apple_health")?.meta as { sourceApps?: string[] })?.sourceApps?.length ?? 0) > 0 && (
@@ -67,13 +62,13 @@ export default async function DevicesPage() {
         <p className="small" style={{ marginBlockStart: 0 }}>{t("mfpHow")}</p>
         <p className="xs muted">{t("mfpMetrics")}</p>
         <p className="xs muted">{t("mfpMissing")}</p>
-        {!s.isDemo && <Upload url="/api/import/mfp" accept=".csv,text/csv" label={t("uploadCsv")} />}
+        {!s.isDemo && <Upload url="/import/mfp" accept=".csv,text/csv" label={t("uploadCsv")} />}
       </section>
 
       <section className="card">
         <div className="card-title"><h2>{t("fitFiles")}</h2><Status p="fit_file" /></div>
         <p className="xs muted" style={{ marginBlockStart: 0 }}>{t("fitHow")}</p>
-        {!s.isDemo && <Upload url="/api/import/fit" accept=".fit" label={t("uploadFit")} />}
+        {!s.isDemo && <Upload url="/import/fit" accept=".fit" label={t("uploadFit")} />}
       </section>
 
       <section className="card">

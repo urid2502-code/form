@@ -1,11 +1,10 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useI18n } from "./I18n";
+import { api, refresh } from "@/lib/client";
 
 export default function Upload({ url, accept, label }: { url: string; accept: string; label: string }) {
   const { t } = useI18n();
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   return (
@@ -20,12 +19,12 @@ export default function Upload({ url, accept, label }: { url: string; accept: st
           const fd = new FormData();
           files.forEach((f) => fd.append("files", f));
           try {
-            const r = await fetch(url, { method: "POST", body: fd });
+            const r = await api(url, { method: "POST", body: fd });
             const j = await r.json();
             setMsg((j.results ?? []).map((x: { status: string; records: number; message?: string }) => x.message ?? `${x.status}: ${t("records", { n: x.records })}`).join(" · ") || j.error);
           } catch { setMsg(t("error")); }
           setBusy(false);
-          router.refresh();
+          refresh();
         }} />
       </label>
       {msg && <span className="xs muted">{msg}</span>}

@@ -1,16 +1,16 @@
-import { redirect } from "next/navigation";
-import { db, session } from "@/lib/server";
-import { getToday } from "@/lib/today";
+"use client";
+import Link from "next/link";
 import { translator, type Locale } from "@/lib/i18n";
+import type { TodayView } from "@/lib/today";
 import type { Session as PlanSession } from "@/lib/engine/plan-types";
 import type { Factor } from "@/lib/engine/readiness";
+import { useApi } from "@/lib/client";
 import { Ring, Spark, relTime, statusColor } from "@/components/ui";
 import Modify from "@/components/today/Modify";
 import DemoBanner from "@/components/DemoBanner";
 import ActionButton from "@/components/ActionButton";
+import Loading from "@/components/Loading";
 import { IconLift, IconRun, IconStretch } from "@/components/icons";
-
-export const dynamic = "force-dynamic";
 
 function greeting(locale: Locale) {
   const t = translator(locale);
@@ -78,10 +78,11 @@ function SessionView({ s, locale }: { s: PlanSession; locale: Locale }) {
   );
 }
 
-export default async function TodayPage() {
-  const s = await session();
-  if (!s) redirect("/login");
-  const view = await getToday(await db(), s.userId);
+export default function TodayPage() {
+  const { data, error, reload } = useApi<{ isDemo: boolean; view: TodayView }>("/view/today");
+  if (!data) return <Loading error={error} onRetry={reload} />;
+  const s = { isDemo: data.isDemo };
+  const view = data.view;
   const { ctx, result, targets, remaining } = view;
   const locale = ctx.locale;
   const t = translator(locale);
@@ -203,7 +204,7 @@ export default async function TodayPage() {
       <section className="card" aria-labelledby="nu">
         <div className="card-title">
           <h2 id="nu">{t("nutrition")}</h2>
-          <a href="/nutrition" className="xs" style={{ color: "var(--info)", textDecoration: "none" }}>{t("tabNutrition")} ›</a>
+          <Link href="/nutrition" className="xs" style={{ color: "var(--info)", textDecoration: "none" }}>{t("tabNutrition")} ›</Link>
         </div>
         {targets ? (
           <>
@@ -227,7 +228,7 @@ export default async function TodayPage() {
             {view.targetsStatus === "proposed" && (
               <div className="banner info section-gap">
                 <span className="small">{t("targetsProposed")}: {targets.baseKcal} {t("calories")}</span>
-                <ActionButton url="/api/targets/approve" label={t("approve")} />
+                <ActionButton url="/targets/approve" label={t("approve")} />
               </div>
             )}
             {(plan.nutrition.preWorkout || plan.nutrition.postWorkout) && (

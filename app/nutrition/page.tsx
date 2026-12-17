@@ -1,29 +1,29 @@
-import { redirect } from "next/navigation";
-import { db, session } from "@/lib/server";
-import { getToday } from "@/lib/today";
+"use client";
+import type { TodayView } from "@/lib/today";
 import { translator } from "@/lib/i18n";
-import { mealsForDate } from "@/lib/food/service";
+import { useApi } from "@/lib/client";
 import DemoBanner from "@/components/DemoBanner";
 import ActionButton from "@/components/ActionButton";
 import DeleteMeal from "@/components/DeleteMeal";
+import Loading from "@/components/Loading";
 import { relTime } from "@/components/ui";
 
-export const dynamic = "force-dynamic";
+interface FormMeal { meal_id: string; meal: string; name: string; grams: number | string; kcal: number | string; verified: boolean }
 
 function Bar({ got, target, color }: { got: number | null; target: number; color: string }) {
   const pct = got === null ? 0 : Math.min(100, (got / Math.max(target, 1)) * 100);
   return <div className="bar" style={{ height: 6, marginBlockStart: 6 }}><span style={{ width: `${pct}%`, background: color }} /></div>;
 }
 
-export default async function NutritionPage() {
-  const s = await session();
-  if (!s) redirect("/login");
-  const d = await db();
-  const view = await getToday(d, s.userId);
+export default function NutritionPage() {
+  const { data, error, reload } = useApi<{ isDemo: boolean; view: TodayView; formMeals: FormMeal[] }>("/view/nutrition");
+  if (!data) return <Loading error={error} onRetry={reload} />;
+  const s = { isDemo: data.isDemo };
+  const view = data.view;
   const { ctx, targets, result } = view;
   const t = translator(ctx.locale);
   const intake = ctx.nutrition.intake;
-  const formMeals = await mealsForDate(d, s.userId, ctx.date);
+  const formMeals = data.formMeals;
   const byMeal = new Map<string, typeof formMeals>();
   for (const m of formMeals) (byMeal.get(m.meal_id) ?? byMeal.set(m.meal_id, []).get(m.meal_id)!).push(m);
   const mfp = ctx.sources.find((x) => x.provider === "myfitnesspal");
@@ -36,7 +36,7 @@ export default async function NutritionPage() {
       <header className="header"><div><h1>{t("nutritionTitle")}</h1><div className="date">{t("today")}</div></div></header>
 
       <section className="card">
-        <div className="card-title"><h2>{t("formTargets")}</h2>{view.targetsStatus === "proposed" && <ActionButton url="/api/targets/approve" label={t("approve")} />}</div>
+        <div className="card-title"><h2>{t("formTargets")}</h2>{view.targetsStatus === "proposed" && <ActionButton url="/targets/approve" label={t("approve")} />}</div>
         {targets ? (
           <div className="stack">
             {([["calories", intake.kcal, targets.kcal, "kcal", "var(--ink)"], ["protein", intake.proteinG, targets.proteinG, "g", "var(--fuel)"], ["carbs", intake.carbsG, targets.carbsG, "g", "var(--pace)"], ["fat", intake.fatG, targets.fatG, "g", "var(--atlas)"], ["water", intake.waterMl, targets.waterMl, "ml", "var(--info)"]] as const).map(([k, got, tg, u, color]) => (

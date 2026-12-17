@@ -1,21 +1,22 @@
 # Handoff: where FORM stands (17 Dec 2026)
 
 ## Live
-- **App:** https://form-virid-pi.vercel.app (Vercel project `urid2502-code/form`, region fra1). Every push to `main` deploys automatically.
-- **Database:** Neon `form-db` (Frankfurt, free plan), connected through Vercel Storage. `DATABASE_URL` is set automatically. Tables are created on the first request.
-- **Environment variables set:** `APP_PASSWORD` (Production) and the Neon variables. Since the password was posted in chat, change `APP_PASSWORD` and redeploy.
-- **Not set yet (optional):** `GARMIN_PERSONAL_API_KEY`, `ANTHROPIC_API_KEY`, `INGEST_TOKEN` (Apple Health), `CRON_SECRET` (daily job), `USDA_FDC_API_KEY`, `SESSION_SECRET` (falls back to a key derived from `DATABASE_URL`). After adding any of them, redeploy.
-- **Not verified live:** the first login, and the database through the app. Log in once and check that the Today screen loads.
+- **Web app:** https://urid2502-code.github.io/form/ (GitHub Pages, static). Every push to `main` runs the Deploy workflow.
+- **API:** Supabase Edge Function `api` in project `uri-q` (`kxwuwnygyhadbmebmkza`, Frankfurt): https://kxwuwnygyhadbmebmkza.supabase.co/functions/v1/api
+- **Database:** the same Supabase project, schema `form`, role `form_app` (search_path `form`). The project's other tables are untouched. Tables are created on the first API request.
+- **Secrets:** GitHub repository secrets (Settings → Secrets and variables → Actions). The Deploy workflow copies them into the Edge Function. Required: `SUPABASE_ACCESS_TOKEN`, `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `CRON_SECRET`.
+- **Morning job:** `.github/workflows/daily.yml` at 03:30 UTC.
+- **Vercel and Neon are no longer used.** The old Vercel project (`form-virid-pi.vercel.app`) and its Neon database can be deleted from the Vercel dashboard.
 
 ## Run locally (Windows, VS Code)
 ```powershell
 git clone https://github.com/urid2502-code/form.git
 cd form
 npm install
-npm run dev        # http://localhost:3000, no login locally, data in .data/pglite
-npm test           # 43 tests
+npm run api        # API on http://localhost:8787, no login locally, data in .data/pglite
+npm run dev        # web app on http://localhost:3000
+npm test           # 48 tests
 ```
-To work against the live database, copy `DATABASE_URL` from Vercel (Settings → Environment Variables) into `.env.local`. This file is git-ignored.
 
 ## Read first
 `CLAUDE.md` (conventions and rules), `docs/ARCHITECTURE.md`, `docs/AGENTS.md`, `docs/INTEGRATIONS.md`, `docs/FEATURES.md`.

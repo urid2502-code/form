@@ -2,19 +2,25 @@
 
 ```
 iPhone (Safari / Home Screen web app)
-  │  Today · Nutrition · Devices · Profile · Food logger (camera, barcode, voice, text)
+  │  Static web app on GitHub Pages: Today · Nutrition · Devices · Profile · Food logger
   │  on-device: barcode decoding (zxing), label OCR (Tesseract heb+eng), speech recognition
+  │  every view reads the API with a bearer token (lib/client.ts)
   ▼
-Next.js 15 on Vercel (server only holds keys)
-  ├─ /api/ingest/apple-health  ← iPhone (Health Auto Export / Shortcut), bearer token
-  ├─ /api/cron/daily           ← Vercel Cron: Garmin pull + plan
+Supabase Edge Function "api" (Deno; the only place that holds keys)
+  ├─ lib/api/router.ts, routes.ts  every endpoint, CORS for the Pages origin
+  ├─ /ingest/apple-health      ← iPhone (Health Auto Export / Shortcut), bearer token
+  ├─ /cron/daily               ← GitHub Actions schedule: Garmin pull + plan
   ├─ lib/sync.ts               Health Data Intelligence: pull, raw store, normalise, dedupe
   ├─ lib/engine/*              deterministic numbers: baselines, load, readiness, zones, nutrition, planner
   ├─ lib/agents/*              specialists → Head Coach → Safety (bounded, cached, budgeted)
   └─ lib/food/*                food DB, providers, parsing, label reading, vision adapters
   ▼
-Postgres: Supabase in production, PGlite locally and in tests (same SQL and migrations)
+Postgres: Supabase in production (own schema "form", own role), PGlite locally and in tests (same SQL and migrations)
 ```
+
+## Deployment
+
+`.github/workflows/deploy.yml` runs on every push to `main`: tests and typecheck, then `npm run build:api` bundles the API with esbuild (migrations embedded, `node:` built-ins, `npm:postgres`) and deploys it with the Supabase CLI, setting the function's secrets from the repository's Actions secrets; in parallel `next build` exports the static site, which is published to GitHub Pages. `daily.yml` calls `/cron/daily` every morning.
 
 ## Principles
 

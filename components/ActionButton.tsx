@@ -1,10 +1,9 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { postJson, refresh } from "@/lib/client";
 
-/** A button that POSTs to an endpoint and refreshes the page. */
+/** A button that POSTs to an API endpoint and reloads the views. */
 export default function ActionButton({ url, body, label, busyLabel, className = "btn small", confirmText }: { url: string; body?: unknown; label: string; busyLabel?: string; className?: string; confirmText?: string }) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
@@ -17,13 +16,13 @@ export default function ActionButton({ url, body, label, busyLabel, className = 
           if (confirmText && !window.confirm(confirmText)) return;
           setBusy(true);
           setMsg(null);
-          const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) });
+          const res = await postJson(url, body).catch(() => null);
           setBusy(false);
-          if (!res.ok) {
-            const j = await res.json().catch(() => ({}));
-            setMsg(j.message ?? j.error ?? String(res.status));
+          if (!res || !res.ok) {
+            const j = res ? await res.json().catch(() => ({})) : {};
+            setMsg(j.message ?? j.error ?? String(res?.status ?? "network"));
           }
-          start(() => router.refresh());
+          start(() => refresh());
         }}
       >
         {busy || pending ? busyLabel ?? label : label}

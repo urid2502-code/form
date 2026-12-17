@@ -7,7 +7,7 @@ import { IconDevices, IconNutrition, IconPlus, IconProfile, IconToday } from "./
 import FoodLogger from "./FoodLogger";
 
 export default function TabBar() {
-  const path = usePathname();
+  const path = usePathname().replace(/(.)\/$/, "$1");
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const tab = (href: string, label: string, icon: React.ReactNode) => (

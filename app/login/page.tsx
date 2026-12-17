@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useI18n } from "@/components/I18n";
+import { appPath, postJson, setToken } from "@/lib/client";
 
 export default function LoginPage() {
   const { t } = useI18n();
@@ -14,11 +15,19 @@ export default function LoginPage() {
       <form className="card stack" style={{ width: "100%", maxWidth: 380 }} onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
-        const r = await fetch("/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: pw }) });
+        setErr(null);
+        try {
+          const r = await postJson("/auth/login", { password: pw });
+          if (r.ok) {
+            setToken(((await r.json()) as { token: string }).token);
+            router.replace("/");
+          } else setErr(r.status === 503 ? t("setupNeeded") : t("wrongPassword"));
+        } catch {
+          setErr(t("serverUnreachable"));
+        }
         setBusy(false);
-        if (r.ok) router.replace("/"); else setErr(r.status === 503 ? t("setupNeeded") : t("wrongPassword"));
       }}>
-        <img src="/icon.svg" alt="FORM" width={48} height={48} style={{ borderRadius: 12 }} />
+        <img src={appPath("/icon.svg")} alt="FORM" width={48} height={48} style={{ borderRadius: 12 }} />
         <h1 style={{ margin: "8px 0 0", fontSize: 22 }}>{t("loginTitle")}</h1>
         <div className="field">
           <label htmlFor="pw">{t("password")}</label>

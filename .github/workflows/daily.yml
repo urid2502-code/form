@@ -1,0 +1,23 @@
+# Morning job: syncs Garmin and prepares the day's plan, so it's ready when the app opens.
+# 03:30 UTC = 05:30 in Israel in winter (06:30 in summer). GitHub may start scheduled runs a few minutes late.
+name: Daily coaching job
+
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call /cron/daily
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'kxwuwnygyhadbmebmkza' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "::notice::CRON_SECRET is not set; skipping."; exit 0; fi
+          curl -fsS --max-time 150 -H "Authorization: Bearer $CRON_SECRET" \
+            "https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/api/cron/daily"

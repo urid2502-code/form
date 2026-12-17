@@ -1,21 +1,14 @@
-/** @type {import('next').NextConfig} */
+/**
+ * Static export for GitHub Pages. The API is a separate Supabase Edge Function (see lib/api, scripts/build-api.mjs).
+ * NEXT_PUBLIC_BASE_PATH is "/form" on GitHub Pages (https://<user>.github.io/form/) and empty locally.
+ * @type {import('next').NextConfig}
+ */
 const nextConfig = {
-  // PGlite (local database) and the Postgres driver run only on the server.
-  serverExternalPackages: ["@electric-sql/pglite", "postgres", "fit-file-parser"],
+  output: "export",
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH || "",
+  trailingSlash: true,
+  images: { unoptimized: true },
   poweredByHeader: false,
-  async headers() {
-    return [
-      {
-        source: "/:path*",
-        headers: [
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "same-origin" },
-          { key: "X-Frame-Options", value: "DENY" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-        ],
-      },
-    ];
-  },
 };
 
 export default nextConfig;

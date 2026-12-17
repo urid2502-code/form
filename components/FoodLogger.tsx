@@ -1,8 +1,8 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "./I18n";
 import { IconBarcode, IconCamera, IconMic, IconType } from "./icons";
+import { api, refresh } from "@/lib/client";
 
 /**
  * Food logging sheet: Scan meal · Scan barcode · Speak · Type.
@@ -42,7 +42,7 @@ async function flushQueue() {
   const left: unknown[] = [];
   for (const body of q) {
     try {
-      const r = await fetch("/api/food/log", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const r = await api("/food/log", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       if (!r.ok && r.status >= 500) left.push(body);
     } catch { left.push(body); }
   }
@@ -52,7 +52,6 @@ async function flushQueue() {
 
 export default function FoodLogger({ onClose }: { onClose: () => void }) {
   const { t, locale } = useI18n();
-  const router = useRouter();
   const [mode, setMode] = useState<Mode>("menu");
   const [items, setItems] = useState<Item[]>([]);
   const [method, setMethod] = useState<Method>("text");
@@ -64,7 +63,7 @@ export default function FoodLogger({ onClose }: { onClose: () => void }) {
   const [labelBarcode, setLabelBarcode] = useState<string | null>(null);
 
   useEffect(() => {
-    const on = () => { setOffline(false); void flushQueue().then((n) => n && router.refresh()); };
+    const on = () => { setOffline(false); void flushQueue().then((n) => n && refresh()); };
     const off = () => setOffline(true);
     setOffline(!navigator.onLine);
     window.addEventListener("online", on);
@@ -73,7 +72,7 @@ export default function FoodLogger({ onClose }: { onClose: () => void }) {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", esc);
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); window.removeEventListener("keydown", esc); };
-  }, [onClose, router]);
+  }, [onClose]);
 
   const foodName = (f: FoodRef) => (locale === "he" ? f.name_he ?? f.name_en : f.name_en ?? f.name_he) ?? "?";
   const sourceLabel = (s: string) => ({ reference: t("sourceRef"), openfoodfacts: t("sourceOff"), usda: t("sourceUsda"), label: t("sourceLabel"), user: t("sourceUser") } as Record<string, string>)[s] ?? s;
@@ -105,10 +104,10 @@ export default function FoodLogger({ onClose }: { onClose: () => void }) {
     const body = { meal: slot, method, items: valid.map((i) => ({ foodId: i.food!.id, grams: i.grams, estimated: i.estimated })) };
     setBusy(true);
     try {
-      const r = await fetch("/api/food/log", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const r = await api("/food/log", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       if (!r.ok) throw new Error(String(r.status));
       if ("vibrate" in navigator) navigator.vibrate?.(12);
-      router.refresh();
+      refresh();
       onClose();
     } catch (e) {
       if (!navigator.onLine || e instanceof TypeError) {
@@ -125,7 +124,7 @@ export default function FoodLogger({ onClose }: { onClose: () => void }) {
   async function saveTemplate() {
     const name = window.prompt(t("saveAsMeal"), items.map((i) => i.name).slice(0, 3).join(", "));
     if (!name) return;
-    await fetch("/api/food/saved", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, items: items.filter((i) => i.food).map((i) => ({ foodId: i.food!.id, grams: i.grams, name: i.name })) }) });
+    await api("/food/saved", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, items: items.filter((i) => i.food).map((i) => ({ foodId: i.food!.id, grams: i.grams, name: i.name })) }) });
     setMsg(t("saved2"));
   }
 
@@ -150,14 +149,14 @@ export default function FoodLogger({ onClose }: { onClose: () => void }) {
               <button className="log-option" onClick={() => setMode("type")}><IconType />{t("type")}</button>
             </div>
             <SearchPanel onPick={(f) => addFood(f)} onSaved={async (id) => {
-              const r = await fetch("/api/food/saved");
+              const r = await api("/food/saved");
               const j = await r.json();
               const meal = j.saved.find((m: { id: number }) => m.id === id);
               if (!meal) return;
               setBusy(true);
-              const res = await fetch("/api/food/log", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ meal: slot, method: "saved", items: meal.items.map((i: { foodId: number; grams: number }) => ({ foodId: i.foodId, grams: i.grams })) }) });
+              const res = await api("/food/log", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ meal: slot, method: "saved", items: meal.items.map((i: { foodId: number; grams: number }) => ({ foodId: i.foodId, grams: i.grams })) }) });
               setBusy(false);
-              if (res.ok) { router.refresh(); onClose(); } else setMsg(t("error"));
+              if (res.ok) { refresh(); onClose(); } else setMsg(t("error"));
             }} compact />
           </div>
         )}
@@ -224,7 +223,7 @@ export default function FoodLogger({ onClose }: { onClose: () => void }) {
 }
 
 async function parseText(text: string) {
-  const r = await fetch("/api/food/parse", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+  const r = await api("/food/parse", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
   if (!r.ok) return null;
   const j = await r.json();
   return j.items as { name: string; food: FoodRef | null; grams: number; estimated: boolean }[];
@@ -249,7 +248,7 @@ function SearchPanel({ onPick, onSaved, compact }: { onPick: (f: FoodRef) => voi
     const ctrl = new AbortController();
     const id = setTimeout(async () => {
       try {
-        const r = await fetch(`/api/food/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal });
+        const r = await api(`/food/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal });
         if (r.ok) setRes(await r.json());
       } catch {
         // Offline: recent foods from this device.
@@ -283,7 +282,7 @@ function SearchPanel({ onPick, onSaved, compact }: { onPick: (f: FoodRef) => voi
         ))}
         {res.usda.map((f, i) => (
           <button className="result" key={`u${i}`} onClick={async () => {
-            const r = await fetch("/api/food/product", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: f.name_en, kcal_100: f.kcal_100, protein_100: f.protein_100, carbs_100: f.carbs_100, fat_100: f.fat_100, serving_g: 100, source: "user" }) });
+            const r = await api("/food/product", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: f.name_en, kcal_100: f.kcal_100, protein_100: f.protein_100, carbs_100: f.carbs_100, fat_100: f.fat_100, serving_g: 100, source: "user" }) });
             if (r.ok) onPick((await r.json()).food);
           }}>
             <span>{f.name_en} <span className="xs muted">· USDA</span></span>
@@ -310,7 +309,7 @@ function PhotoPanel({ busy, setBusy, onResult, onError }: { busy: boolean; setBu
           try {
             const fd = new FormData();
             fd.append("image", await downscale(f), "meal.jpg");
-            const r = await fetch("/api/food/photo", { method: "POST", body: fd });
+            const r = await api("/food/photo", { method: "POST", body: fd });
             const j = await r.json();
             if (r.status === 409) onError(t(`aiOff_${String(j.error).replace("ai_", "")}`));
             else if (!r.ok) onError(t("error"));
@@ -335,7 +334,7 @@ function BarcodePanel({ onFound, onNotFound, onError }: { onFound: (f: FoodRef) 
     done.current = true;
     setLooking(true);
     try {
-      const r = await fetch(`/api/food/barcode?code=${c}`);
+      const r = await api(`/food/barcode?code=${c}`);
       const j = await r.json();
       if (j.food) onFound(j.food);
       else onNotFound(c);
@@ -384,7 +383,7 @@ function LabelPanel({ barcode, onSaved, onError }: { barcode: string | null; onS
     try {
       const { default: Tesseract } = await import("tesseract.js");
       const { data } = await Tesseract.recognize(f, "heb+eng");
-      const r = await fetch("/api/food/label", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ocrText: data.text }) });
+      const r = await api("/food/label", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ocrText: data.text }) });
       const j = await r.json();
       fill(j);
     } catch { setStage("edit"); setWarn(["ocr_failed"]); }
@@ -395,7 +394,7 @@ function LabelPanel({ barcode, onSaved, onError }: { barcode: string | null; onS
     setStage("reading");
     const fd = new FormData();
     fd.append("image", await downscale(file, 1600), "label.jpg");
-    const r = await fetch("/api/food/label", { method: "POST", body: fd });
+    const r = await api("/food/label", { method: "POST", body: fd });
     const j = await r.json();
     if (r.status === 409) { onError(t(`aiOff_${String(j.error).replace("ai_", "")}`)); setStage("edit"); return; }
     fill(j);
@@ -412,7 +411,7 @@ function LabelPanel({ barcode, onSaved, onError }: { barcode: string | null; onS
   async function save() {
     const num = (v: string) => (v.trim() === "" ? null : Number(v));
     const body = { name: form.name || barcode || "Product", barcode, kcal_100: num(form.kcal_100), protein_100: num(form.protein_100), carbs_100: num(form.carbs_100), fat_100: num(form.fat_100), sugar_100: num(form.sugar_100), sodium_mg_100: num(form.sodium_mg_100), serving_g: num(form.serving_g), source: "label" };
-    const r = await fetch("/api/food/product", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const r = await api("/food/product", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) { const j = await r.json().catch(() => ({})); onError(`${t("error")}: ${j.error ?? r.status}`); return; }
     onSaved((await r.json()).food);
   }

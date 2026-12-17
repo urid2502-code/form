@@ -3,10 +3,12 @@
 Apple Health keeps data on the iPhone. A web app cannot read it directly, so the phone sends it to FORM:
 
 ```
-POST https://<your-form-domain>/api/ingest/apple-health
+POST https://<project-ref>.supabase.co/functions/v1/api/ingest/apple-health
 Authorization: Bearer <INGEST_TOKEN>
 Content-Type: application/json
 ```
+
+The exact URL is shown in FORM under **Devices → Apple Health**.
 
 Data is only ever written to your real account, never to the demo account. Sending the same days again is safe because every record is upserted.
 

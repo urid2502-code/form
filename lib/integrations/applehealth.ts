@@ -5,7 +5,7 @@ import { sportFromType } from "@/lib/integrations/garmin/mapper";
 
 /**
  * Apple Health has no cloud API: data must be sent from the iPhone.
- * FORM accepts two payload formats on POST /api/ingest/apple-health:
+ * FORM accepts two payload formats on POST <api>/ingest/apple-health:
  *  1. "Health Auto Export" app JSON (REST API automation) — { data: { metrics: [...], workouts: [...] } }
  *  2. FORM's own simple format, easy to build in an iOS Shortcut — { samples: [...], workouts: [...] }
  * MyFitnessPal writes its nutrition into Apple Health, so this path also carries MyFitnessPal data.

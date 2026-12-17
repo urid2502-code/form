@@ -5,6 +5,7 @@ import { useI18n } from "./I18n";
 import type { Profile } from "@/lib/types";
 import type { AiSettings } from "@/lib/ai-usage";
 import { WEEKDAYS } from "@/lib/i18n";
+import { cacheLocale, download, postJson, refresh, setDemoMode, setToken } from "@/lib/client";
 
 const GOALS: Profile["goals"][number][] = ["running_performance", "race", "endurance", "strength", "build_muscle", "lose_fat", "general_fitness", "recovery"];
 const STYLES: Profile["coachingStyle"][] = ["direct", "supportive", "analytical", "competitive", "minimal", "detailed"];
@@ -24,11 +25,11 @@ export default function ProfileForm({ initial, locale, ai, spent, configured, is
   async function saveAll() {
     setSaving(true);
     setMsg(null);
-    const r1 = await fetch("/api/profile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(p) });
-    const r2 = await fetch("/api/settings/ai", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(aiS) });
+    const r1 = await postJson("/profile", p).catch(() => null);
+    const r2 = await postJson("/settings/ai", aiS).catch(() => null);
     setSaving(false);
-    if (r1.ok && r2.ok) { setMsg(t("profileSaved")); router.refresh(); }
-    else setMsg(`${t("error")}: ${(await r1.json().catch(() => ({}))).error ?? ""}`);
+    if (r1?.ok && r2?.ok) { setMsg(t("profileSaved")); refresh(); }
+    else setMsg(`${t("error")}: ${r1 ? (await r1.json().catch(() => ({}))).error ?? "" : ""}`);
   }
 
   const dayPicker = (value: number[], onChange: (v: number[]) => void) => (
@@ -45,7 +46,7 @@ export default function ProfileForm({ initial, locale, ai, spent, configured, is
         <h1>{t("profileTitle")}</h1>
         <div className="row" role="group" aria-label={t("language")}>
           {(["he", "en"] as const).map((l) => (
-            <button key={l} className="chip" aria-pressed={locale === l} onClick={async () => { await fetch("/api/locale", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ locale: l }) }); router.refresh(); }}>{l === "he" ? "עברית" : "English"}</button>
+            <button key={l} className="chip" aria-pressed={locale === l} onClick={async () => { const r = await postJson("/locale", { locale: l }).catch(() => null); if (r?.ok) { cacheLocale(l); refresh(); } }}>{l === "he" ? "עברית" : "English"}</button>
           ))}
         </div>
       </header>
@@ -144,20 +145,20 @@ export default function ProfileForm({ initial, locale, ai, spent, configured, is
         <div className="card-title"><h2>{t("privacyTitle")}</h2></div>
         <p className="small" style={{ margin: 0, color: "var(--ink-2)" }}>{t("privacyText")}</p>
         <div className="row wrap">
-          <a className="btn small ghost" href="/api/data/export">{t("exportData")}</a>
+          <button className="btn small ghost" onClick={() => void download("/data/export")}>{t("exportData")}</button>
           <button className="btn small danger" onClick={async () => {
             const c = window.prompt(t("deleteConfirm"));
             if (c !== "DELETE") return;
-            const r = await fetch("/api/data/delete", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm: c }) });
-            if (r.ok) router.refresh();
+            const r = await postJson("/data/delete", { confirm: c }).catch(() => null);
+            if (r?.ok) refresh();
           }}>{t("deleteData")}</button>
         </div>
         <hr className="divider" />
         <div className="row between">
           <span className="small">{t("demoMode")}</span>
-          <button className="btn small secondary" onClick={async () => { await fetch("/api/mode", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: isDemo ? "real" : "demo" }) }); router.push("/"); router.refresh(); }}>{isDemo ? t("demoOff") : t("demoOn")}</button>
+          <button className="btn small secondary" onClick={() => { setDemoMode(!isDemo); router.push("/"); refresh(); }}>{isDemo ? t("demoOff") : t("demoOn")}</button>
         </div>
-        <button className="linkbtn" style={{ alignSelf: "flex-start" }} onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); router.replace("/login"); }}>{t("logout")}</button>
+        <button className="linkbtn" style={{ alignSelf: "flex-start" }} onClick={async () => { await postJson("/auth/logout").catch(() => null); setToken(null); setDemoMode(false); router.replace("/login"); }}>{t("logout")}</button>
       </section>
     </>
   );

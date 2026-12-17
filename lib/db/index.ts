@@ -107,17 +107,24 @@ export async function migrate(db: Db) {
   }
 }
 
+/** Set by scripts/build-api.mjs: the Edge Function has no db/migrations folder, so the SQL is embedded at build time. */
+declare const __FORM_MIGRATIONS__: { name: string; sql: string }[] | undefined;
+
+function loadMigrations(): { name: string; sql: string }[] {
+  if (typeof __FORM_MIGRATIONS__ !== "undefined") return __FORM_MIGRATIONS__;
+  const dir = path.join(process.cwd(), "db", "migrations");
+  return readdirSync(dir).filter((f) => f.endsWith(".sql")).sort().map((name) => ({ name, sql: readFileSync(path.join(dir, name), "utf8") }));
+}
+
 async function migrateOnce(db: Db) {
   await db.exec(
     "create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())",
   );
-  const dir = path.join(process.cwd(), "db", "migrations");
-  const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
   const done = new Set((await db.query<{ name: string }>("select name from schema_migrations")).map((r) => r.name));
-  for (const f of files) {
-    if (done.has(f)) continue;
-    await db.exec(readFileSync(path.join(dir, f), "utf8"));
-    await db.query("insert into schema_migrations (name) values ($1) on conflict (name) do nothing", [f]);
+  for (const m of loadMigrations()) {
+    if (done.has(m.name)) continue;
+    await db.exec(m.sql);
+    await db.query("insert into schema_migrations (name) values ($1) on conflict (name) do nothing", [m.name]);
   }
 }
 

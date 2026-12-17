@@ -1,8 +1,6 @@
 import "server-only";
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
 import { getDb, type Db } from "@/lib/db";
-import { authDisabled, MODE_COOKIE, REAL_USER, SESSION_COOKIE, verifySession } from "@/lib/auth-token";
+import { authDisabled, REAL_USER, verifySession } from "@/lib/auth-token";
 import { ensureUser } from "@/lib/store";
 import { DEMO_USER, seedDemo } from "@/lib/demo";
 import { seedReferenceFoods } from "@/lib/food/service";
@@ -15,7 +13,10 @@ export async function db(): Promise<Db> {
     g.__formInit = (async () => {
       await ensureUser(d, REAL_USER);
       await seedReferenceFoods(d);
-    })();
+    })().catch((e) => {
+      g.__formInit = undefined;
+      throw e;
+    });
   }
   await g.__formInit;
   return d;
@@ -26,18 +27,25 @@ export interface Session {
   isDemo: boolean;
 }
 
+/** Header the web app sends while demo mode is on. Demo is a separate account, never the real one. */
+export const MODE_HEADER = "x-form-mode";
+
+export function bearer(req: Request): string | undefined {
+  const auth = req.headers.get("authorization") ?? "";
+  return auth.startsWith("Bearer ") ? auth.slice(7).trim() : undefined;
+}
+
 /** The current athlete: the real account, or the separate demo account when demo mode is on. */
-export async function session(): Promise<Session | null> {
-  const jar = await cookies();
-  const ok = authDisabled() || (await verifySession(jar.get(SESSION_COOKIE)?.value)) === REAL_USER;
+export async function session(req: Request): Promise<Session | null> {
+  const ok = authDisabled() || (await verifySession(bearer(req))) === REAL_USER;
   if (!ok) return null;
-  const isDemo = jar.get(MODE_COOKIE)?.value === "demo";
+  const isDemo = req.headers.get(MODE_HEADER) === "demo";
   if (isDemo) await seedDemo(await db());
   return { userId: isDemo ? DEMO_USER : REAL_USER, isDemo };
 }
 
-export async function requireSession(): Promise<Session> {
-  const s = await session();
+export async function requireSession(req: Request): Promise<Session> {
+  const s = await session(req);
   if (!s) throw new HttpError(401, "unauthorized");
   return s;
 }
@@ -48,17 +56,22 @@ export class HttpError extends Error {
   }
 }
 
-/** Wraps a route handler: consistent JSON errors, no stack traces or health data in responses or logs. */
-export function handler<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
-  return async (...args: A): Promise<Response> => {
-    try {
-      return await fn(...args);
-    } catch (e) {
-      if (e instanceof HttpError) return NextResponse.json({ error: e.message }, { status: e.status });
-      console.error("[form] request failed:", e instanceof Error ? e.name + ": " + e.message.slice(0, 200) : "unknown");
-      return NextResponse.json({ error: "server_error" }, { status: 500 });
-    }
-  };
+export function json(data: unknown, init: number | ResponseInit = 200): Response {
+  const opts: ResponseInit = typeof init === "number" ? { status: init } : init;
+  const headers = new Headers(opts.headers);
+  headers.set("content-type", "application/json");
+  return new Response(JSON.stringify(data), { ...opts, headers });
+}
+
+/** Consistent JSON errors, no stack traces or health data in responses or logs. */
+export async function guarded(fn: () => Promise<Response>): Promise<Response> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof HttpError) return json({ error: e.message }, e.status);
+    console.error("[form] request failed:", e instanceof Error ? e.name + ": " + e.message.slice(0, 200) : "unknown");
+    return json({ error: "server_error" }, 500);
+  }
 }
 
 /** Tiny in-memory rate limit per key (per server instance). */

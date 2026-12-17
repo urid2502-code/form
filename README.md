@@ -6,39 +6,39 @@ FORM is a mobile-first web app (installable on iPhone from Safari) that reads yo
 
 ## Run it on your computer (Windows, macOS or Linux)
 
-Needs Node.js 20 or newer.
+Needs Node.js 20 or newer. FORM has two parts: the API and the web app. Run each in its own terminal:
 
 ```bash
 npm install
-npm run dev
+npm run api      # API on http://localhost:8787 (data in .data/pglite)
+npm run dev      # web app on http://localhost:3000
 ```
 
 Open http://localhost:3000. Locally, with no `APP_PASSWORD`, there is no login. Go to **Profile → Demo mode** to see the whole app with synthetic data, or fill in your profile and connect your sources.
 
-Data is stored in `.data/pglite` (a real Postgres database running in WASM), so no database setup is needed to try it.
+Data is stored in `.data/pglite` (a real Postgres database running in WASM), so no database setup is needed to try it. Server settings for `npm run api` go in `.env.local` (see `.env.example`).
 
 ```bash
-npm test          # 43 unit and integration tests
+npm test          # 48 unit, integration and API tests
 npm run typecheck
-npm run build
+npm run build     # static web app in out/
+npm run build:api # API bundle for the Supabase Edge Function
 ```
 
-## Deploy (Vercel + Neon), then use it on your iPhone
+## How it is hosted
 
-1. On vercel.com, choose **Add New → Project**, then import `urid2502-code/form`. Keep the defaults (Next.js). The region is set to Frankfurt in `vercel.json`.
-2. Before the first deploy, add the environment variables `APP_PASSWORD`, `SESSION_SECRET`, `INGEST_TOKEN` and `CRON_SECRET` (see `.env.example`). Click **Deploy**.
-3. In the project, open **Storage → Create Database → Neon (Postgres)**, choose region Frankfurt, and connect it to the project. This sets `DATABASE_URL` automatically.
-4. **Redeploy**, so the app picks up `DATABASE_URL`. Tables are created automatically on the first request, with row-level security on.
-5. Optional: add `GARMIN_PERSONAL_API_KEY` and `ANTHROPIC_API_KEY`, then redeploy.
-6. On the iPhone, open the site in Safari, tap **Share → Add to Home Screen**, and log in with `APP_PASSWORD`.
+- **Web app:** GitHub Pages, https://urid2502-code.github.io/form/ (static files, no secrets).
+- **API:** one Supabase Edge Function, https://<project-ref>.supabase.co/functions/v1/api. It holds every key and talks to the database.
+- **Database:** Supabase Postgres, in its own schema `form` with its own role `form_app`.
+- **Morning job:** the "Daily coaching job" GitHub Actions workflow calls `/cron/daily` at 03:30 UTC (05:30 in Israel in winter). It syncs Garmin and prepares the plan. GitHub pauses scheduled workflows after 60 days without commits; re-enable it in the Actions tab if that happens.
 
-`vercel.json` runs `/api/cron/daily` every day at 03:30 UTC, which is 05:30 in Israel in winter. It syncs Garmin and prepares the plan.
+Every push to `main` runs `.github/workflows/deploy.yml`: tests, then the API to Supabase and the web app to GitHub Pages.
 
-### Supabase
+## Deploy, then use it on your iPhone
 
-On its own Supabase project, put the **Transaction pooler** connection string in `DATABASE_URL` and you are done.
+### 1. Supabase database
 
-To share an existing Supabase project with another app, FORM gets its own schema and its own database role, so it never touches the other app's tables and the schema is not exposed through Supabase's REST API. In the project's **SQL Editor**, with a strong password of your own:
+FORM can share a Supabase project with another app: it gets its own schema and its own database role, so it never touches the other app's tables and the schema is not exposed through Supabase's REST API. In the project's **SQL Editor**, with a strong password of your own:
 
 ```sql
 create role form_app with login password 'CHANGE_ME';
@@ -47,11 +47,30 @@ create schema if not exists form authorization form_app;
 alter role form_app set search_path = form;
 ```
 
-Then in Vercel set:
-- `DATABASE_URL` = `postgresql://form_app.<project-ref>:<password>@<pooler-host>:6543/postgres` (copy the Transaction pooler string from **Connect** and replace the user `postgres` with `form_app`)
-- `DATABASE_SCHEMA` = `form`
+Tables are created in `form` on the first request. With `DATABASE_SCHEMA=form`, FORM refuses to start if the connection lands in any other schema. On a project of its own, skip this and use the normal `postgres` pooler string without `DATABASE_SCHEMA`.
 
-If Vercel Storage (Neon) is connected, disconnect it first, because it overwrites `DATABASE_URL`. Redeploy. Tables are created in `form` on the first request. With `DATABASE_SCHEMA` set, FORM refuses to start if the connection lands in any other schema.
+### 2. GitHub secrets
+
+In the repository, open **Settings → Secrets and variables → Actions** and add these repository secrets:
+
+| Secret | Value |
+|---|---|
+| `SUPABASE_ACCESS_TOKEN` | A Supabase personal access token (supabase.com → Account → Access Tokens), used only to deploy the API |
+| `DATABASE_URL` | `postgresql://form_app.<project-ref>:<password>@<pooler-host>:6543/postgres` (Supabase **Connect → Transaction pooler**, with the user `postgres` replaced by `form_app`) |
+| `APP_PASSWORD` | Your login password |
+| `SESSION_SECRET` | 32+ random characters |
+| `CRON_SECRET` | Random characters; enables the morning job |
+| Optional | `INGEST_TOKEN`, `GARMIN_PERSONAL_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `USDA_FDC_API_KEY` |
+
+Optional repository variables: `SUPABASE_PROJECT_REF` (default `kxwuwnygyhadbmebmkza`), `DATABASE_SCHEMA` (default `form`), `FORM_VISION_PROVIDER`.
+
+### 3. GitHub Pages
+
+**Settings → Pages → Build and deployment → Source: GitHub Actions.** Then run the **Deploy** workflow (Actions tab), or push to `main`. After changing a secret, run Deploy again.
+
+### 4. iPhone
+
+Open https://urid2502-code.github.io/form/ in Safari, tap **Share → Add to Home Screen**, and log in with `APP_PASSWORD`.
 
 ## Connect your data
 

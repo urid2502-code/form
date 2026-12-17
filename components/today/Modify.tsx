@@ -1,15 +1,14 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useI18n } from "@/components/I18n";
 import type { Modifier } from "@/lib/types";
+import { postJson, refresh } from "@/lib/client";
 
 const OPTIONS: Modifier[] = ["only_run", "only_lift", "both", "short_30", "tired", "great", "legs_sore", "no_gym", "rest_day"];
 const EXCLUSIVE: Modifier[][] = [["only_run", "only_lift", "both", "rest_day"], ["tired", "great"]];
 
 export default function Modify({ initial, pain }: { initial: Modifier[]; pain: boolean }) {
   const { t } = useI18n();
-  const router = useRouter();
   const [mods, setMods] = useState<Modifier[]>(initial);
   const [painOn, setPain] = useState(pain);
   const [pending, start] = useTransition();
@@ -20,9 +19,9 @@ export default function Modify({ initial, pain }: { initial: Modifier[]; pain: b
     setPain(nextPain);
     setError(false);
     if ("vibrate" in navigator) navigator.vibrate?.(8);
-    const res = await fetch("/api/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ modifiers: next, painOrIllness: nextPain }) });
-    if (!res.ok) { setError(true); return; }
-    start(() => router.refresh());
+    const res = await postJson("/plan", { modifiers: next, painOrIllness: nextPain }).catch(() => null);
+    if (!res || !res.ok) { setError(true); return; }
+    start(() => refresh());
   }
 
   function toggle(m: Modifier) {

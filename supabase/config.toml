@@ -1,0 +1,6 @@
+# Supabase CLI config for deploying the FORM API (see .github/workflows/deploy.yml).
+project_id = "form"
+
+[functions.api]
+verify_jwt = false
+entrypoint = "./functions/api/index.js"

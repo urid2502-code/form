@@ -1,29 +1,28 @@
-import { redirect } from "next/navigation";
-import { db, session } from "@/lib/server";
-import { getProfile, getUser } from "@/lib/store";
-import { getAiSettings, monthSpend } from "@/lib/ai-usage";
-import { aiConfig } from "@/lib/agents/provider";
-import { visionProvider } from "@/lib/food/vision";
+"use client";
+import type { Profile } from "@/lib/types";
+import type { AiSettings } from "@/lib/ai-usage";
+import type { Locale } from "@/lib/i18n";
+import { useApi } from "@/lib/client";
 import ProfileForm from "@/components/ProfileForm";
 import DemoBanner from "@/components/DemoBanner";
+import Loading from "@/components/Loading";
 
-export const dynamic = "force-dynamic";
+interface ProfileData { isDemo: boolean; profile: Profile; locale: Locale; ai: AiSettings; spent: number; configured: { coaching: boolean; vision: boolean } }
 
-export default async function ProfilePage() {
-  const s = await session();
-  if (!s) redirect("/login");
-  const d = await db();
-  const [{ profile }, user, ai, spent] = await Promise.all([getProfile(d, s.userId), getUser(d, s.userId), getAiSettings(d, s.userId), monthSpend(d, s.userId)]);
+export default function ProfilePage() {
+  const { data, error, reload } = useApi<ProfileData>("/view/profile");
+  if (!data) return <Loading error={error} onRetry={reload} />;
   return (
     <main className="page stack">
-      {s.isDemo && <DemoBanner />}
+      {data.isDemo && <DemoBanner />}
       <ProfileForm
-        initial={profile}
-        locale={user?.locale === "en" ? "en" : "he"}
-        ai={ai}
-        spent={Math.round(spent * 100) / 100}
-        configured={{ coaching: Boolean(aiConfig()), vision: Boolean(visionProvider()) }}
-        isDemo={s.isDemo}
+        key={`${data.isDemo}-${data.locale}`}
+        initial={data.profile}
+        locale={data.locale}
+        ai={data.ai}
+        spent={data.spent}
+        configured={data.configured}
+        isDemo={data.isDemo}
       />
     </main>
   );
