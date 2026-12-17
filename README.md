@@ -23,13 +23,16 @@ npm run typecheck
 npm run build
 ```
 
-## Deploy (Vercel + Supabase), then use it on your iPhone
+## Deploy (Vercel + Neon), then use it on your iPhone
 
-1. Create a Supabase project. Copy the **Transaction pooler** connection string into `DATABASE_URL`.
-2. Run `npm run migrate` with `DATABASE_URL` set (or let the app migrate on first start). Row-level security is enabled on every table with no policies, so Supabase's public API can read nothing. Only FORM's server reaches the data.
-3. Import the repo into Vercel and set the variables from `.env.example`. At minimum set `APP_PASSWORD`, `SESSION_SECRET` and `DATABASE_URL`.
-4. `vercel.json` schedules `/api/cron/daily` at 03:30 UTC, which is 05:30 in Israel in winter. It syncs Garmin and prepares the plan.
-5. On the iPhone, open the site in Safari, then tap **Share → Add to Home Screen**. It runs full screen like an app.
+1. On vercel.com, choose **Add New → Project**, then import `urid2502-code/form`. Keep the defaults (Next.js). The region is set to Frankfurt in `vercel.json`.
+2. Before the first deploy, add the environment variables `APP_PASSWORD`, `SESSION_SECRET`, `INGEST_TOKEN` and `CRON_SECRET` (see `.env.example`). Click **Deploy**.
+3. In the project, open **Storage → Create Database → Neon (Postgres)**, choose region Frankfurt, and connect it to the project. This sets `DATABASE_URL` automatically.
+4. **Redeploy**, so the app picks up `DATABASE_URL`. Tables are created automatically on the first request, with row-level security on.
+5. Optional: add `GARMIN_PERSONAL_API_KEY` and `ANTHROPIC_API_KEY`, then redeploy.
+6. On the iPhone, open the site in Safari, tap **Share → Add to Home Screen**, and log in with `APP_PASSWORD`.
+
+`vercel.json` runs `/api/cron/daily` every day at 03:30 UTC, which is 05:30 in Israel in winter. It syncs Garmin and prepares the plan. Supabase also works: put its pooler connection string in `DATABASE_URL`.
 
 ## Connect your data
 

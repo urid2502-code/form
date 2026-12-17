@@ -31,7 +31,7 @@ export async function getProfile(db: Db, userId: string): Promise<{ profile: Pro
 
 export async function saveProfile(db: Db, userId: string, profile: Profile) {
   const { version } = await getProfile(db, userId);
-  await db.query("insert into profiles (user_id, version, data) values ($1, $2, $3::jsonb)", [userId, version + 1, JSON.stringify(ProfileSchema.parse(profile))]);
+  await db.query("insert into profiles (user_id, version, data) values ($1, $2, $3::text::jsonb)", [userId, version + 1, JSON.stringify(ProfileSchema.parse(profile))]);
 }
 
 export async function upsertMetrics(db: Db, userId: string, points: MetricPoint[]) {
@@ -138,7 +138,7 @@ export async function getCheckin(db: Db, userId: string, date: string): Promise<
 
 export async function saveCheckin(db: Db, userId: string, date: string, c: CheckIn) {
   await db.query(
-    `insert into checkins (user_id, date, energy, soreness, stress, pain_or_illness, notes, modifiers) values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
+    `insert into checkins (user_id, date, energy, soreness, stress, pain_or_illness, notes, modifiers) values ($1,$2,$3,$4,$5,$6,$7,$8::text::jsonb)
      on conflict (user_id, date) do update set energy = excluded.energy, soreness = excluded.soreness, stress = excluded.stress,
        pain_or_illness = excluded.pain_or_illness, notes = excluded.notes, modifiers = excluded.modifiers, updated_at = now()`,
     [userId, date, c.energy ?? null, c.soreness ?? null, c.stress ?? null, Boolean(c.painOrIllness), c.notes ?? null, JSON.stringify(c.modifiers)],
@@ -147,7 +147,7 @@ export async function saveCheckin(db: Db, userId: string, date: string, c: Check
 
 export async function setSource(db: Db, userId: string, provider: string, status: string, opts: { error?: string | null; meta?: Record<string, unknown>; synced?: boolean } = {}) {
   await db.query(
-    `update sources set status = $3, last_error = $4, meta = coalesce($5::jsonb, meta), last_sync_at = case when $6 then now() else last_sync_at end
+    `update sources set status = $3, last_error = $4, meta = coalesce($5::text::jsonb, meta), last_sync_at = case when $6 then now() else last_sync_at end
      where user_id = $1 and provider = $2`,
     [userId, provider, status, opts.error ?? null, opts.meta ? JSON.stringify(opts.meta) : null, Boolean(opts.synced)],
   );
@@ -179,7 +179,7 @@ export async function recentSyncRuns(db: Db, userId: string, limit = 12) {
 export async function saveRaw(db: Db, userId: string, provider: string, kind: string, externalId: string, payload: unknown) {
   if (payload === null || payload === undefined) return;
   await db.query(
-    `insert into raw_records (user_id, provider, kind, external_id, payload) values ($1,$2,$3,$4,$5::jsonb)
+    `insert into raw_records (user_id, provider, kind, external_id, payload) values ($1,$2,$3,$4,$5::text::jsonb)
      on conflict (user_id, provider, kind, external_id) do update set payload = excluded.payload, received_at = now()`,
     [userId, provider, kind, externalId, JSON.stringify(payload)],
   );
@@ -192,7 +192,7 @@ export async function kvGet<T>(db: Db, userId: string, key: string): Promise<T |
 
 export async function kvSet(db: Db, userId: string, key: string, value: unknown) {
   await db.query(
-    "insert into kv (user_id, key, value) values ($1, $2, $3::jsonb) on conflict (user_id, key) do update set value = excluded.value",
+    "insert into kv (user_id, key, value) values ($1, $2, $3::text::jsonb) on conflict (user_id, key) do update set value = excluded.value",
     [userId, key, JSON.stringify(value)],
   );
 }

@@ -114,7 +114,7 @@ export async function generatePlan(db: Db, userId: string, ctx: CoachContext, ta
   if (review.replacedWithRules) engine = "rules";
   const safety = { checks: review.checks, replacedWithRules: review.replacedWithRules, textFixes: review.textFixes };
   await db.query(
-    "insert into plans (user_id, date, inputs_hash, engine, plan, safety) values ($1, $2, $3, $4, $5::jsonb, $6::jsonb)",
+    "insert into plans (user_id, date, inputs_hash, engine, plan, safety) values ($1, $2, $3, $4, $5::text::jsonb, $6::text::jsonb)",
     [userId, ctx.date, hash, engine, JSON.stringify(review.plan), JSON.stringify(safety)],
   );
   return { plan: review.plan, engine, engineNote, safety, decision, generatedAt };

@@ -47,7 +47,7 @@ export async function getAiSettings(db: Db, userId: string): Promise<AiSettings>
 
 export async function saveAiSettings(db: Db, userId: string, s: AiSettings) {
   await db.query(
-    "insert into kv (user_id, key, value) values ($1, 'ai_settings', $2::jsonb) on conflict (user_id, key) do update set value = excluded.value",
+    "insert into kv (user_id, key, value) values ($1, 'ai_settings', $2::text::jsonb) on conflict (user_id, key) do update set value = excluded.value",
     [userId, JSON.stringify(s)],
   );
 }

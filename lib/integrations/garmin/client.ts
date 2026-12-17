@@ -51,7 +51,7 @@ export class GarminClient {
     const token = (await res.text()).trim(); // returned as plain text, not JSON
     const exp = jwtExpiry(token);
     await this.db.query(
-      `insert into kv (user_id, key, value, expires_at) values ($1, 'garmin_token', $2::jsonb, to_timestamp($3 / 1000.0))
+      `insert into kv (user_id, key, value, expires_at) values ($1, 'garmin_token', $2::text::jsonb, to_timestamp($3 / 1000.0))
        on conflict (user_id, key) do update set value = excluded.value, expires_at = excluded.expires_at`,
       [this.userId, JSON.stringify({ token, exp }), exp],
     );

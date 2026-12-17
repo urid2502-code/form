@@ -116,5 +116,5 @@ async function seedDemoOnce(db: Db) {
   for (const p of ["garmin", "apple_health", "myfitnesspal"]) {
     await setSource(db, DEMO_USER, p, "connected", { synced: true, meta: { demo: true, via: p === "myfitnesspal" ? "apple_health" : undefined } });
   }
-  await db.query("insert into kv (user_id, key, value) values ($1, 'demo_seeded_for', $2::jsonb) on conflict (user_id, key) do update set value = excluded.value", [DEMO_USER, JSON.stringify(end)]);
+  await db.query("insert into kv (user_id, key, value) values ($1, 'demo_seeded_for', $2::text::jsonb) on conflict (user_id, key) do update set value = excluded.value", [DEMO_USER, JSON.stringify(end)]);
 }

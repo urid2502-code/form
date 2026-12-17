@@ -27,9 +27,22 @@ export async function createDb(url?: string, dataDir?: string): Promise<Db> {
   return db;
 }
 
+/** libpq-style options that postgres.js would otherwise send to the server as settings (Neon adds these). */
+export function cleanUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    for (const k of ["sslmode", "channel_binding", "pgbouncer", "connect_timeout"]) u.searchParams.delete(k);
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
 async function createPostgres(url: string): Promise<Db> {
   const { default: postgres } = await import("postgres");
-  const sql = postgres(url, { ssl: url.includes("localhost") ? false : "require", max: 5, prepare: false });
+  const local = /localhost|127\.0\.0\.1/.test(url);
+  // Serverless: few connections, no prepared statements (works with Neon and Supabase poolers).
+  const sql = postgres(cleanUrl(url), { ssl: local ? false : "require", max: 3, prepare: false, idle_timeout: 20, connect_timeout: 15, onnotice: () => {} });
   return {
     async query<T>(q: string, params: unknown[] = []) {
       return (await sql.unsafe(q, params as never[])) as unknown as T[];
@@ -67,7 +80,20 @@ async function createPglite(dir: string): Promise<Db> {
   };
 }
 
+/** Several serverless instances may start at once: migrations are idempotent and retried. */
 export async function migrate(db: Db) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await migrateOnce(db);
+      return;
+    } catch (e) {
+      if (attempt >= 3) throw e;
+      await new Promise((r) => setTimeout(r, 400 * attempt));
+    }
+  }
+}
+
+async function migrateOnce(db: Db) {
   await db.exec(
     "create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())",
   );
@@ -77,10 +103,10 @@ export async function migrate(db: Db) {
   for (const f of files) {
     if (done.has(f)) continue;
     await db.exec(readFileSync(path.join(dir, f), "utf8"));
-    await db.query("insert into schema_migrations (name) values ($1)", [f]);
+    await db.query("insert into schema_migrations (name) values ($1) on conflict (name) do nothing", [f]);
   }
 }
 
 export async function audit(db: Db, userId: string, action: string, detail: Record<string, unknown> = {}) {
-  await db.query("insert into audit_log (user_id, action, detail) values ($1, $2, $3::jsonb)", [userId, action, JSON.stringify(detail)]);
+  await db.query("insert into audit_log (user_id, action, detail) values ($1, $2, $3::text::jsonb)", [userId, action, JSON.stringify(detail)]);
 }

@@ -4,7 +4,7 @@ import { db, handler, HttpError } from "@/lib/server";
 import { syncGarmin } from "@/lib/sync";
 import { getToday } from "@/lib/today";
 
-export const maxDuration = 300;
+export const maxDuration = 60;
 
 /**
  * Morning job (Vercel Cron, see vercel.json): pull Garmin, then build the day's plan so it is ready on open.

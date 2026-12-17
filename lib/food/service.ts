@@ -172,7 +172,7 @@ export async function mealsForDate(db: Db, userId: string, date: string) {
 }
 
 export async function saveMealTemplate(db: Db, userId: string, name: string, items: { foodId: number; grams: number; name: string }[], kind: "meal" | "recipe" = "meal", servings = 1) {
-  const r = await db.query<{ id: number }>("insert into saved_meals (user_id, name, kind, servings, items) values ($1, $2, $3, $4, $5::jsonb) returning id", [userId, name.slice(0, 80), kind, servings, JSON.stringify(items)]);
+  const r = await db.query<{ id: number }>("insert into saved_meals (user_id, name, kind, servings, items) values ($1, $2, $3, $4, $5::text::jsonb) returning id", [userId, name.slice(0, 80), kind, servings, JSON.stringify(items)]);
   return Number(r[0].id);
 }
 
