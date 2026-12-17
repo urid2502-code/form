@@ -1,25 +1,45 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Locale } from "@/lib/i18n";
 
 /**
  * Browser side of the FORM API. The web app is static (GitHub Pages); all data comes from the API
- * (Supabase Edge Function in production, `npm run api` locally) with a bearer token kept in localStorage.
+ * (Supabase Edge Function in production, `npm run api` locally). Sign-in is Google through Supabase Auth;
+ * its access token is sent as a bearer token. Without NEXT_PUBLIC_SUPABASE_URL (local dev) there is no sign-in.
  */
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8787").replace(/\/+$/, "");
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 
-const TOKEN_KEY = "form_token";
 const MODE_KEY = "form_mode";
 const LOCALE_KEY = "form_locale";
 const REFRESH_EVENT = "form:refresh";
 
 const store = () => (typeof window === "undefined" ? null : window.localStorage);
 
-export const getToken = () => store()?.getItem(TOKEN_KEY) ?? null;
-export function setToken(token: string | null) {
-  if (token) store()?.setItem(TOKEN_KEY, token);
-  else store()?.removeItem(TOKEN_KEY);
+let client: SupabaseClient | null = null;
+/** Supabase Auth client, or null when sign-in is not configured (local development). */
+export function auth(): SupabaseClient | null {
+  if (!SUPABASE_URL || !SUPABASE_KEY || typeof window === "undefined") return null;
+  client ??= createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  return client;
+}
+
+export async function getToken(): Promise<string | null> {
+  const a = auth();
+  if (!a) return null;
+  const { data } = await a.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+export async function signInWithGoogle() {
+  await auth()?.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}${BASE_PATH}/` } });
+}
+
+export async function signOut() {
+  await auth()?.auth.signOut().catch(() => undefined);
 }
 
 /** Demo mode shows the separate synthetic "demo" account. It never touches the real one. */
@@ -40,13 +60,14 @@ export const appPath = (p: string) => `${BASE_PATH}${p}`;
 
 export async function api(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
-  const token = getToken();
+  const token = await getToken();
   if (token) headers.set("authorization", `Bearer ${token}`);
   if (isDemoMode()) headers.set("x-form-mode", "demo");
   const res = await fetch(API_URL + path, { ...init, headers });
-  if (res.status === 401 && !path.startsWith("/auth/") && typeof window !== "undefined") {
-    setToken(null);
-    if (!/\/login\/?$/.test(window.location.pathname)) window.location.assign(appPath("/login/"));
+  if (res.status === 401 && typeof window !== "undefined" && !/\/login\/?$/.test(window.location.pathname)) {
+    // Signed in to Google but not the athlete this FORM belongs to: sign out and say so.
+    if (token) await signOut();
+    window.location.assign(appPath(token ? "/login/?denied=1" : "/login/"));
   }
   return res;
 }

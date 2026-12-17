@@ -1,8 +1,8 @@
 import "server-only";
 import { Buffer } from "node:buffer";
 import { z } from "zod";
-import { audit } from "@/lib/db";
-import { REAL_USER, signSession, timingSafeEqualStr } from "@/lib/auth-token";
+import { audit, type Db } from "@/lib/db";
+import { REAL_USER, timingSafeEqualStr } from "@/lib/auth-token";
 import { bearer, db, HttpError, json, rateLimit, requireSession, type Session } from "@/lib/server";
 import { deleteAllData, ensureUser, exportAllData, getProfile, getSources, getUser, recentSyncRuns, saveCheckin, saveProfile, setLocale } from "@/lib/store";
 import { getToday, approveTargets } from "@/lib/today";
@@ -32,25 +32,28 @@ async function readJson<T = Record<string, unknown>>(req: Request): Promise<T> {
 
 const authed = (fn: (c: Ctx, s: Session) => Promise<Response>): Handler => async (c) => fn(c, await requireSession(c.req));
 
-// ---------- auth ----------
-
-const login: Handler = async ({ req }) => {
-  rateLimit("login:" + (req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local"), 10, 15 * 60_000);
-  const { password } = await readJson<{ password?: string }>(req);
-  const expected = process.env.APP_PASSWORD;
-  if (!expected) throw new HttpError(503, "APP_PASSWORD is not set");
-  if (typeof password !== "string" || !timingSafeEqualStr(password, expected)) throw new HttpError(401, "wrong_password");
-  return json({ ok: true, token: await signSession(REAL_USER) });
-};
-
 // ---------- views for the static web app ----------
+
+/** Garmin is pulled when the athlete opens the app, at most every 6 hours (there is no scheduler). */
+const GARMIN_REFRESH_MS = 6 * 3600_000;
+
+export async function refreshGarminIfStale(d: Db, s: Session): Promise<void> {
+  if (s.isDemo || !process.env.GARMIN_PERSONAL_API_KEY) return;
+  const last = (await recentSyncRuns(d, s.userId)).find((r) => r.provider === "garmin");
+  if (last && Date.now() - new Date(last.started_at).getTime() < GARMIN_REFRESH_MS) return;
+  await syncGarmin(d, s.userId).catch(() => undefined);
+}
 
 const me = authed(async (_c, s) => {
   const user = await getUser(await db(), s.userId);
   return json({ isDemo: s.isDemo, locale: user?.locale === "en" ? "en" : "he" });
 });
 
-const todayView = authed(async (_c, s) => json({ isDemo: s.isDemo, view: await getToday(await db(), s.userId) }));
+const todayView = authed(async (_c, s) => {
+  const d = await db();
+  await refreshGarminIfStale(d, s);
+  return json({ isDemo: s.isDemo, view: await getToday(d, s.userId) });
+});
 
 const nutritionView = authed(async (_c, s) => {
   const d = await db();
@@ -86,7 +89,7 @@ const profileView = authed(async (_c, s) => {
 
 // ---------- machine endpoints ----------
 
-/** Morning job (GitHub Actions schedule): pull Garmin, then build the day's plan. "Authorization: Bearer <CRON_SECRET>". */
+/** Optional morning job for an external scheduler: pull Garmin, then build the day's plan. "Authorization: Bearer <CRON_SECRET>". */
 const cronDaily: Handler = async ({ req }) => {
   const secret = process.env.CRON_SECRET;
   if (!secret) throw new HttpError(503, "CRON_SECRET is not set");
@@ -428,8 +431,6 @@ const targetsApprove = authed(async (_c, s) => {
 
 /** "METHOD /path" -> handler. Paths are relative to the API base. */
 export const ROUTES: Record<string, Handler> = {
-  "POST /auth/login": login,
-  "POST /auth/logout": async () => json({ ok: true }),
   "GET /me": me,
   "GET /view/today": todayView,
   "GET /view/nutrition": nutritionView,

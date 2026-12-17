@@ -14,25 +14,24 @@ npm run api      # API on http://localhost:8787 (data in .data/pglite)
 npm run dev      # web app on http://localhost:3000
 ```
 
-Open http://localhost:3000. Locally, with no `APP_PASSWORD`, there is no login. Go to **Profile → Demo mode** to see the whole app with synthetic data, or fill in your profile and connect your sources.
+Open http://localhost:3000. Locally there is no sign-in (the API runs without `FORM_OWNER_EMAIL`). Go to **Profile → Demo mode** to see the whole app with synthetic data, or fill in your profile and connect your sources.
 
-Data is stored in `.data/pglite` (a real Postgres database running in WASM), so no database setup is needed to try it. Server settings for `npm run api` go in `.env.local` (see `.env.example`).
+Data is stored in `.data/pglite` (a real Postgres database running in WASM), so no database setup is needed to try it. `npm run api` takes its settings from the shell environment (see `.env.example`); `.env.local` holds the production settings for the deploy.
 
 ```bash
-npm test          # 48 unit, integration and API tests
+npm test          # unit, integration and API tests
 npm run typecheck
 npm run build     # static web app in out/
 npm run build:api # API bundle for the Supabase Edge Function
 ```
 
-## How it is hosted
+## How it is hosted (same setup as NomadPay)
 
-- **Web app:** GitHub Pages, https://urid2502-code.github.io/form/ (static files, no secrets).
-- **API:** one Supabase Edge Function, https://<project-ref>.supabase.co/functions/v1/api. It holds every key and talks to the database.
+- **Web app:** GitHub Pages, https://urid2502-code.github.io/form/ (static files, no secrets). Pushing to `main` runs [`.github/workflows/pages.yml`](.github/workflows/pages.yml): tests, static build, deployment to Pages. The workflow needs no secrets: the Supabase URL and publishable key in it are public by design.
+- **API:** one Supabase Edge Function, `api`, deployed from your computer with `npm run deploy:function`. It holds every server setting and talks to the database.
+- **Sign-in:** Google through Supabase Auth. Only `FORM_OWNER_EMAIL`, signed in with Google, gets in.
 - **Database:** Supabase Postgres, in its own schema `form` with its own role `form_app`.
-- **Morning job:** the "Daily coaching job" GitHub Actions workflow calls `/cron/daily` at 03:30 UTC (05:30 in Israel in winter). It syncs Garmin and prepares the plan. GitHub pauses scheduled workflows after 60 days without commits; re-enable it in the Actions tab if that happens.
-
-Every push to `main` runs `.github/workflows/deploy.yml`: tests, then the API to Supabase and the web app to GitHub Pages.
+- **Garmin:** pulled when you open the app, at most every 6 hours. `/cron/daily` (with `CRON_SECRET`) is there if you ever want an external scheduler.
 
 ## Deploy, then use it on your iPhone
 
@@ -47,30 +46,29 @@ create schema if not exists form authorization form_app;
 alter role form_app set search_path = form;
 ```
 
-Tables are created in `form` on the first request. With `DATABASE_SCHEMA=form`, FORM refuses to start if the connection lands in any other schema. On a project of its own, skip this and use the normal `postgres` pooler string without `DATABASE_SCHEMA`.
+Tables are created in `form` on the first request. With `DATABASE_SCHEMA=form`, FORM refuses to start if the connection lands in any other schema.
 
-### 2. GitHub secrets
+### 2. Google sign-in
 
-In the repository, open **Settings → Secrets and variables → Actions** and add these repository secrets:
+The Supabase project needs the Google provider (**Authentication → Providers → Google**; uri-q already has it, from uri-kamuti). Under **Authentication → URL configuration**, add the redirect URLs `https://urid2502-code.github.io/form/**` and `http://localhost:3000/**`.
 
-| Secret | Value |
-|---|---|
-| `SUPABASE_ACCESS_TOKEN` | A Supabase personal access token (supabase.com → Account → Access Tokens), used only to deploy the API |
-| `DATABASE_URL` | `postgresql://form_app.<project-ref>:<password>@<pooler-host>:6543/postgres` (Supabase **Connect → Transaction pooler**, with the user `postgres` replaced by `form_app`) |
-| `APP_PASSWORD` | Your login password |
-| `SESSION_SECRET` | 32+ random characters |
-| `CRON_SECRET` | Random characters; enables the morning job |
-| Optional | `INGEST_TOKEN`, `GARMIN_PERSONAL_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `USDA_FDC_API_KEY` |
+### 3. API (Supabase Edge Function)
 
-Optional repository variables: `SUPABASE_PROJECT_REF` (default `kxwuwnygyhadbmebmkza`), `DATABASE_SCHEMA` (default `form`), `FORM_VISION_PROVIDER`.
+Fill `.env.local` (see [`.env.example`](.env.example)): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL` (Supabase **Connect → Transaction pooler**, with the user `postgres` replaced by `form_app`), `DATABASE_SCHEMA=form`, `FORM_OWNER_EMAIL`, plus any optional keys. Create a personal access token at supabase.com/dashboard/account/tokens and run:
 
-### 3. GitHub Pages
+```powershell
+$env:SUPABASE_ACCESS_TOKEN = 'sbp_…'; npm run deploy:function
+```
 
-**Settings → Pages → Build and deployment → Source: GitHub Actions.** Then run the **Deploy** workflow (Actions tab), or push to `main`. After changing a secret, run Deploy again.
+This bundles the API, stores the settings as function secrets, deploys it with JWT verification off (it checks Google sessions itself) and confirms it answers. Run it again after changing the API or a setting. The npm script runs Node with `--use-system-ca`, so it also works on networks that inspect HTTPS with a company certificate.
 
-### 4. iPhone
+### 4. Web app (GitHub Pages)
 
-Open https://urid2502-code.github.io/form/ in Safari, tap **Share → Add to Home Screen**, and log in with `APP_PASSWORD`.
+One-time setup: repo **Settings → Pages → Source: GitHub Actions**. Then every push to `main` publishes the site.
+
+### 5. iPhone
+
+Open https://urid2502-code.github.io/form/ in Safari, tap **Share → Add to Home Screen**, and continue with Google.
 
 ## Connect your data
 

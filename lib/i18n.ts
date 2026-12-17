@@ -77,7 +77,7 @@ const en = {
   monthlyLimit: "Monthly limit (USD)", spent: "Spent this month: ${v}", notConfigured: "not set up on server",
   privacyTitle: "Privacy & data", privacyText: "Your data stays in your own database. The AI coaches receive only a compact daily summary (no name, no raw history). Meal photos go to the AI provider only when you scan, and are not stored.",
   exportData: "Export all my data", deleteData: "Delete all my data", deleteConfirm: "Type DELETE to permanently delete all your data", demoMode: "Demo mode", demoOn: "Show demo data", demoOff: "Back to my data", logout: "Log out",
-  loginTitle: "Welcome to FORM", password: "Password", login: "Log in",   wrongPassword: "Wrong password", setupNeeded: "Login isn't set up yet: add the APP_PASSWORD secret in GitHub → Settings → Secrets → Actions, then run the Deploy workflow.",
+  loginTitle: "Welcome to FORM", continueWithGoogle: "Continue with Google", accountDenied: "This Google account doesn't have access to this FORM.", localNoLogin: "Local mode: no sign-in needed.",
     loading: "Loading…", serverUnreachable: "Can't reach the FORM server. Check your connection and try again.", retry: "Try again",
 };
 
@@ -156,7 +156,7 @@ const he: Dict = {
   monthlyLimit: "תקרה חודשית (דולר)", spent: "הוצאה החודש: ${v}", notConfigured: "לא מוגדר בשרת",
   privacyTitle: "פרטיות ונתונים", privacyText: "הנתונים שלך נשמרים במסד הנתונים שלך. מאמני ה-AI מקבלים רק סיכום יומי מצומצם (בלי שם ובלי היסטוריה גולמית). תמונות ארוחה נשלחות לספק ה-AI רק כשאתה סורק, ולא נשמרות.",
   exportData: "ייצוא כל הנתונים שלי", deleteData: "מחיקת כל הנתונים שלי", deleteConfirm: "הקלד DELETE כדי למחוק לצמיתות את כל הנתונים", demoMode: "מצב הדגמה", demoOn: "הצג נתוני הדגמה", demoOff: "חזרה לנתונים שלי", logout: "התנתקות",
-  loginTitle: "ברוך הבא ל-FORM", password: "סיסמה", login: "כניסה",   wrongPassword: "סיסמה שגויה", setupNeeded: "הכניסה עוד לא מוגדרת: צריך להוסיף את הסוד APP_PASSWORD ב-GitHub ← Settings ← Secrets ← Actions, ולהריץ את ה-workflow בשם Deploy.",
+  loginTitle: "ברוך הבא ל-FORM", continueWithGoogle: "המשך עם Google", accountDenied: "לחשבון Google הזה אין גישה ל-FORM הזה.", localNoLogin: "מצב מקומי: אין צורך בכניסה.",
     loading: "טוען…", serverUnreachable: "אין חיבור לשרת של FORM. בדוק את החיבור ונסה שוב.", retry: "נסה שוב",
 };
 

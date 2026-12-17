@@ -12,6 +12,7 @@ import { mapOffProduct } from "@/lib/food/providers";
 import { addDays, today } from "@/lib/dates";
 import { ProfileSchema } from "@/lib/types";
 import { saveAiSettings, DEFAULT_AI_SETTINGS } from "@/lib/ai-usage";
+import { refreshGarminIfStale } from "@/lib/api/routes";
 
 let db: Db;
 const U = "me";
@@ -148,6 +149,20 @@ describe("Garmin Personal API sync (mocked network)", () => {
     const out = await syncGarmin(db, U, { days: 2 });
     expect(out.status).toBe("error");
     expect((await getSources(db, U)).find((s) => s.provider === "garmin")?.status).toBe("error");
+  });
+
+  it("pulls Garmin on app open at most every 6 hours, never for demo, even after a failed sync", async () => {
+    process.env.GARMIN_PERSONAL_API_KEY = "bad";
+    const fetchMock = vi.fn(async () => new Response("no", { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await db.query("delete from sync_runs where user_id = $1 and provider = 'garmin'", [U]);
+    await refreshGarminIfStale(db, { userId: DEMO_USER, isDemo: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+    await refreshGarminIfStale(db, { userId: U, isDemo: false });
+    const afterFirst = fetchMock.mock.calls.length;
+    expect(afterFirst).toBeGreaterThan(0);
+    await refreshGarminIfStale(db, { userId: U, isDemo: false });
+    expect(fetchMock.mock.calls.length).toBe(afterFirst);
   });
 
   it("without a key it says so", async () => {

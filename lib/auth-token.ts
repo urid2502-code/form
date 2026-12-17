@@ -1,52 +1,56 @@
 /**
- * Signed session token using Web Crypto (works in Node, Deno and the browser-facing API).
- * Single-user MVP: one password (APP_PASSWORD) unlocks the athlete account "me".
- * The web app keeps the token and sends it as "Authorization: Bearer <token>".
- * user_id is carried through every table, so real multi-user auth (e.g. Supabase Auth) can replace this later.
+ * Sign-in: Google through Supabase Auth (the same project as the database).
+ * The web app sends the Supabase access token as "Authorization: Bearer <token>". The API asks Supabase Auth who it
+ * belongs to, and lets in only FORM_OWNER_EMAIL, signed in with Google (OAuth), never with an email password.
+ * Single-user MVP: that person is the athlete account "me". user_id is carried through every table, so more athletes
+ * can be added later by mapping more Supabase users.
  */
 export const REAL_USER = "me";
 
-/**
- * Session signing key: SESSION_SECRET if set, otherwise derived from the database connection string
- * (which is itself a secret that only the server holds), so a deployment works with fewer variables.
- */
-function secret(): string {
-  const s = process.env.SESSION_SECRET;
-  if (s && s.length >= 32) return s;
-  const db = process.env.DATABASE_URL;
-  if (db && db.length >= 32) return `form-session:${db}`;
-  if (process.env.NODE_ENV === "production") throw new Error("Set SESSION_SECRET (32+ characters) or DATABASE_URL in production");
-  return "dev-only-session-secret-not-for-production-use";
-}
-
-async function hmac(data: string): Promise<string> {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret()), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
-  return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-export async function signSession(userId: string, days = 30): Promise<string> {
-  const exp = Date.now() + days * 86400000;
-  const body = `${userId}.${exp}`;
-  return `${body}.${await hmac(body)}`;
-}
-
-export async function verifySession(token: string | undefined): Promise<string | null> {
-  if (!token) return null;
-  const parts = token.split(".");
-  if (parts.length !== 3) return null;
-  const [userId, exp, sig] = parts;
-  if (Number(exp) < Date.now()) return null;
-  const expected = await hmac(`${userId}.${exp}`);
-  if (expected.length !== sig.length) return null;
-  let diff = 0;
-  for (let i = 0; i < sig.length; i++) diff |= sig.charCodeAt(i) ^ expected.charCodeAt(i);
-  return diff === 0 ? userId : null;
-}
-
-/** Local development without APP_PASSWORD needs no login. Production always does. */
+/** Local development without FORM_OWNER_EMAIL needs no login. Production always does. */
 export function authDisabled(): boolean {
-  return !process.env.APP_PASSWORD && process.env.NODE_ENV !== "production";
+  return !process.env.FORM_OWNER_EMAIL && process.env.NODE_ENV !== "production";
+}
+
+function authConfig() {
+  const url = (process.env.FORM_SUPABASE_URL ?? process.env.SUPABASE_URL ?? "").replace(/\/+$/, "");
+  const key = process.env.FORM_SUPABASE_KEY ?? process.env.SUPABASE_ANON_KEY ?? "";
+  return url && key ? { url, key } : null;
+}
+
+/** Claims of an already-validated JWT (Supabase Auth validated it); used only to read how the session signed in. */
+function claims(token: string): { amr?: { method?: string }[] } {
+  try {
+    const part = token.split(".")[1] ?? "";
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)));
+  } catch {
+    return {};
+  }
+}
+
+const cache = new Map<string, { userId: string | null; until: number }>();
+
+/** The FORM account for a Supabase access token, or null. Answers are cached for a minute per token. */
+export async function userForToken(token: string | undefined): Promise<string | null> {
+  if (!token) return null;
+  const now = Date.now();
+  const hit = cache.get(token);
+  if (hit && hit.until > now) return hit.userId;
+  const owner = process.env.FORM_OWNER_EMAIL?.trim().toLowerCase();
+  const cfg = authConfig();
+  if (!owner || !cfg) return null;
+  const res = await fetch(`${cfg.url}/auth/v1/user`, { headers: { apikey: cfg.key, authorization: `Bearer ${token}` } });
+  if (!res.ok) {
+    if (res.status === 401 || res.status === 403) cache.set(token, { userId: null, until: now + 60_000 });
+    return null;
+  }
+  const user = (await res.json()) as { email?: string };
+  const viaOAuth = (claims(token).amr ?? []).some((m) => m.method === "oauth");
+  const userId = viaOAuth && user.email?.toLowerCase() === owner ? REAL_USER : null;
+  if (cache.size > 200) cache.clear();
+  cache.set(token, { userId, until: now + 60_000 });
+  return userId;
 }
 
 export function timingSafeEqualStr(a: string, b: string): boolean {

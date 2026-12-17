@@ -1,11 +1,12 @@
 # Handoff: where FORM stands (17 Dec 2026)
 
 ## Live
-- **Web app:** https://urid2502-code.github.io/form/ (GitHub Pages, static). Every push to `main` runs the Deploy workflow.
+- **Web app:** https://urid2502-code.github.io/form/ (GitHub Pages, static). Every push to `main` runs `.github/workflows/pages.yml` (no secrets).
 - **API:** Supabase Edge Function `api` in project `uri-q` (`kxwuwnygyhadbmebmkza`, Frankfurt): https://kxwuwnygyhadbmebmkza.supabase.co/functions/v1/api
 - **Database:** the same Supabase project, schema `form`, role `form_app` (search_path `form`). The project's other tables are untouched. Tables are created on the first API request.
-- **Secrets:** GitHub repository secrets (Settings → Secrets and variables → Actions). The Deploy workflow copies them into the Edge Function. Required: `SUPABASE_ACCESS_TOKEN`, `DATABASE_URL`, `APP_PASSWORD`, `SESSION_SECRET`, `CRON_SECRET`.
-- **Morning job:** `.github/workflows/daily.yml` at 03:30 UTC.
+- **Sign-in:** Google through Supabase Auth; only `FORM_OWNER_EMAIL` (urid2502@gmail.com) gets in.
+- **API deploy:** from your computer, like NomadPay: `$env:SUPABASE_ACCESS_TOKEN = 'sbp_…'; npm run deploy:function` (settings in `.env.local`, never committed). Nothing is stored on GitHub.
+- **Garmin:** pulled when the app opens, at most every 6 hours.
 - **Vercel and Neon are no longer used.** The old Vercel project (`form-virid-pi.vercel.app`) and its Neon database can be deleted from the Vercel dashboard.
 
 ## Run locally (Windows, VS Code)
@@ -15,7 +16,7 @@ cd form
 npm install
 npm run api        # API on http://localhost:8787, no login locally, data in .data/pglite
 npm run dev        # web app on http://localhost:3000
-npm test           # 48 tests
+npm test
 ```
 
 ## Read first

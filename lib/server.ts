@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb, type Db } from "@/lib/db";
-import { authDisabled, REAL_USER, verifySession } from "@/lib/auth-token";
+import { authDisabled, REAL_USER, userForToken } from "@/lib/auth-token";
 import { ensureUser } from "@/lib/store";
 import { DEMO_USER, seedDemo } from "@/lib/demo";
 import { seedReferenceFoods } from "@/lib/food/service";
@@ -37,7 +37,7 @@ export function bearer(req: Request): string | undefined {
 
 /** The current athlete: the real account, or the separate demo account when demo mode is on. */
 export async function session(req: Request): Promise<Session | null> {
-  const ok = authDisabled() || (await verifySession(bearer(req))) === REAL_USER;
+  const ok = authDisabled() || (await userForToken(bearer(req))) === REAL_USER;
   if (!ok) return null;
   const isDemo = req.headers.get(MODE_HEADER) === "demo";
   if (isDemo) await seedDemo(await db());

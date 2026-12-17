@@ -9,7 +9,7 @@ iPhone (Safari / Home Screen web app)
 Supabase Edge Function "api" (Deno; the only place that holds keys)
   ├─ lib/api/router.ts, routes.ts  every endpoint, CORS for the Pages origin
   ├─ /ingest/apple-health      ← iPhone (Health Auto Export / Shortcut), bearer token
-  ├─ /cron/daily               ← GitHub Actions schedule: Garmin pull + plan
+  ├─ /cron/daily               ← optional external scheduler (Garmin is also pulled on app open, every 6 h at most)
   ├─ lib/sync.ts               Health Data Intelligence: pull, raw store, normalise, dedupe
   ├─ lib/engine/*              deterministic numbers: baselines, load, readiness, zones, nutrition, planner
   ├─ lib/agents/*              specialists → Head Coach → Safety (bounded, cached, budgeted)
@@ -20,12 +20,12 @@ Postgres: Supabase in production (own schema "form", own role), PGlite locally a
 
 ## Deployment
 
-`.github/workflows/deploy.yml` runs on every push to `main`: tests and typecheck, then `npm run build:api` bundles the API with esbuild (migrations embedded, `node:` built-ins, `npm:postgres`) and deploys it with the Supabase CLI, setting the function's secrets from the repository's Actions secrets; in parallel `next build` exports the static site, which is published to GitHub Pages. `daily.yml` calls `/cron/daily` every morning.
+The same setup as NomadPay. `.github/workflows/pages.yml` runs on every push to `main`: tests and typecheck, then `next build` exports the static site, which is published to GitHub Pages; it needs no secrets. The API is deployed from a developer machine with `npm run deploy:function` (`scripts/deploy-function.mjs`): `build:api` bundles it with esbuild (migrations embedded, `node:` built-ins, `npm:postgres`), then the Supabase Management API stores the settings from `.env.local` as function secrets and deploys the function with `verify_jwt` off. Sign-in is Google through Supabase Auth: the browser sends the Supabase access token, and the API accepts it only for `FORM_OWNER_EMAIL` with an OAuth session (`lib/auth-token.ts`).
 
 ## Principles
 
 - **Numbers come from code.** Baselines, load, readiness, targets and food arithmetic are deterministic and unit-tested. Language models only choose and explain, and their output is schema-validated and safety-checked.
-- **Every row has `user_id`.** The MVP has one athlete (`me`) and a separate `demo` account. Multi-user later means replacing the password login with Supabase Auth; the schema does not change.
+- **Every row has `user_id`.** The MVP has one athlete (`me`) and a separate `demo` account. Multi-user later means mapping more Supabase Auth users to accounts; the schema does not change.
 - **Raw payloads are kept** (`raw_records`), so a mapping fix can be re-run over old data.
 - **Nothing is silent.** A rules plan says it is a rules plan, demo data has a banner, estimated food is marked, and every sync is logged in `sync_runs`.
 

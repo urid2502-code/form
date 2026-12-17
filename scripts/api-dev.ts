@@ -1,12 +1,11 @@
 /**
  * Local API server for development: the same router as the Edge Function, on Node, with PGlite (or DATABASE_URL).
  * Run: npm run api   (http://localhost:8787). The web app (npm run dev) calls it by default.
+ * Settings come from the shell environment; .env.local holds the production settings used by npm run deploy:function.
  */
 import { createServer } from "node:http";
-import { existsSync } from "node:fs";
 import { handleRequest } from "../lib/api/router";
 
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const port = Number(process.env.API_PORT ?? 8787);
 
 createServer(async (req, res) => {

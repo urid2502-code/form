@@ -5,7 +5,7 @@ import { useI18n } from "./I18n";
 import type { Profile } from "@/lib/types";
 import type { AiSettings } from "@/lib/ai-usage";
 import { WEEKDAYS } from "@/lib/i18n";
-import { cacheLocale, download, postJson, refresh, setDemoMode, setToken } from "@/lib/client";
+import { cacheLocale, download, postJson, refresh, setDemoMode, signOut } from "@/lib/client";
 
 const GOALS: Profile["goals"][number][] = ["running_performance", "race", "endurance", "strength", "build_muscle", "lose_fat", "general_fitness", "recovery"];
 const STYLES: Profile["coachingStyle"][] = ["direct", "supportive", "analytical", "competitive", "minimal", "detailed"];
@@ -158,7 +158,7 @@ export default function ProfileForm({ initial, locale, ai, spent, configured, is
           <span className="small">{t("demoMode")}</span>
           <button className="btn small secondary" onClick={() => { setDemoMode(!isDemo); router.push("/"); refresh(); }}>{isDemo ? t("demoOff") : t("demoOn")}</button>
         </div>
-        <button className="linkbtn" style={{ alignSelf: "flex-start" }} onClick={async () => { await postJson("/auth/logout").catch(() => null); setToken(null); setDemoMode(false); router.replace("/login"); }}>{t("logout")}</button>
+        <button className="linkbtn" style={{ alignSelf: "flex-start" }} onClick={async () => { await signOut(); setDemoMode(false); router.replace("/login"); }}>{t("logout")}</button>
       </section>
     </>
   );
