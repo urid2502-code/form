@@ -55,14 +55,21 @@ export function cleanUrl(url: string): string {
 async function createPostgres(url: string): Promise<Db> {
   const { default: postgres } = await import("postgres");
   const local = /localhost|127\.0\.0\.1/.test(url);
-  // Serverless: few connections, no prepared statements (works with Neon and Supabase poolers).
-  const sql = postgres(cleanUrl(url), { ssl: local ? false : "require", max: 3, prepare: false, idle_timeout: 20, connect_timeout: 15, onnotice: () => {} });
+  // Serverless: one connection, no prepared statements (works with Neon and Supabase poolers).
+  const sql = postgres(cleanUrl(url), { ssl: local ? false : "require", max: 1, prepare: false, idle_timeout: 20, connect_timeout: 15, onnotice: () => {} });
+  // Queries run one at a time: parallel unnamed statements through a transaction pooler can interleave and hang.
+  let chain: Promise<unknown> = Promise.resolve();
+  const serial = <T>(fn: () => Promise<T>): Promise<T> => {
+    const p = chain.then(fn, fn);
+    chain = p.catch(() => undefined);
+    return p;
+  };
   return {
     async query<T>(q: string, params: unknown[] = []) {
-      return (await sql.unsafe(q, params as never[])) as unknown as T[];
+      return serial(async () => (await sql.unsafe(q, params as never[])) as unknown as T[]);
     },
     async exec(q: string) {
-      await sql.unsafe(q);
+      await serial(() => sql.unsafe(q));
     },
     async close() {
       await sql.end();
