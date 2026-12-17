@@ -7,10 +7,16 @@ export const SESSION_COOKIE = "form_session";
 export const MODE_COOKIE = "form_mode";
 export const REAL_USER = "me";
 
+/**
+ * Session signing key: SESSION_SECRET if set, otherwise derived from the database connection string
+ * (which is itself a secret that only the server holds), so a deployment works with fewer variables.
+ */
 function secret(): string {
   const s = process.env.SESSION_SECRET;
   if (s && s.length >= 32) return s;
-  if (process.env.NODE_ENV === "production") throw new Error("SESSION_SECRET must be set (32+ characters) in production");
+  const db = process.env.DATABASE_URL;
+  if (db && db.length >= 32) return `form-session:${db}`;
+  if (process.env.NODE_ENV === "production") throw new Error("Set SESSION_SECRET (32+ characters) or DATABASE_URL in production");
   return "dev-only-session-secret-not-for-production-use";
 }
 
