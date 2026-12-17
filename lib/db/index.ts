@@ -23,8 +23,22 @@ export function getDb(): Promise<Db> {
 
 export async function createDb(url?: string, dataDir?: string): Promise<Db> {
   const db = url ? await createPostgres(url) : await createPglite(dataDir ?? process.env.PGLITE_DIR ?? ".data/pglite");
+  const schema = process.env.DATABASE_SCHEMA;
+  if (url && schema) await assertSchema(db, schema);
   await migrate(db);
   return db;
+}
+
+/**
+ * When FORM shares a database with another app, it must live in its own schema: `create table if not exists`
+ * would otherwise silently reuse the other app's tables of the same name. Refuse to start instead.
+ */
+export async function assertSchema(db: Db, expected: string) {
+  const [row] = await db.query<{ schema: string | null }>("select current_schema() as schema");
+  const actual = row?.schema ?? null;
+  if (actual !== expected) {
+    throw new Error(`Database schema is "${actual ?? "none"}" but DATABASE_SCHEMA is "${expected}". Connect as a role whose search_path is ${expected} (see README, "Supabase").`);
+  }
 }
 
 /** libpq-style options that postgres.js would otherwise send to the server as settings (Neon adds these). */

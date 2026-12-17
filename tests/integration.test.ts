@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { createDb, type Db } from "@/lib/db";
+import { assertSchema, createDb, type Db } from "@/lib/db";
 import { ensureUser, loadActivities, loadNutrition, saveProfile, getSources } from "@/lib/store";
 import { ingestAppleHealth, importMyFitnessPal, syncGarmin } from "@/lib/sync";
 import { getToday } from "@/lib/today";
@@ -28,6 +28,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
   delete process.env.ANTHROPIC_API_KEY;
   delete process.env.GARMIN_PERSONAL_API_KEY;
+});
+
+describe("shared database schema guard", () => {
+  it("accepts a connection whose search_path resolves to the expected schema and rejects any other", async () => {
+    const shared = await createDb(undefined, "memory");
+    try {
+      await expect(assertSchema(shared, "form")).rejects.toThrow(/"public" but DATABASE_SCHEMA is "form"/);
+      await shared.exec("create schema form; set search_path to form");
+      await expect(assertSchema(shared, "form")).resolves.toBeUndefined();
+      await shared.exec("set search_path to missing_schema");
+      await expect(assertSchema(shared, "form")).rejects.toThrow(/"none"/);
+    } finally {
+      await shared.close();
+    }
+  });
 });
 
 describe("demo mode", () => {
